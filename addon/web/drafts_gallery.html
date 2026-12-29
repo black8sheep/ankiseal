@@ -60,9 +60,10 @@
 
   .header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px 12px;
   }
 
   .title { font-size: 17px; font-weight: 700; margin: 0; }
@@ -77,6 +78,8 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 5px 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     transition: background 0.14s, border-color 0.14s;
   }

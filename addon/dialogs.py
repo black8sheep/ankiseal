@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -44,11 +45,16 @@ from .deck_widget import build_gallery_payload, effective_deck_filter, get_confi
 from .link_share import (
     DEFAULT_WORKER_URL,
     LinkShareError,
+    create_draw_session,
+    delete_draw_session,
+    download_draw_image,
     download_seal_blob,
     extract_share_url,
     format_share_message,
+    poll_draw_session,
     upload_seal_blob,
 )
+from .qr_svg import encode_qr_matrix
 from .seal_format import SealFormatError, read_header, seal_challenge
 from .stats import count_mature_cards, format_goal_label
 from .storage import (
@@ -1634,6 +1640,234 @@ class GalleryDialog(QDialog):
         return False
 
 
+def _render_qr_pixmap(text: str, module_px: int = 7, quiet: int = 4) -> QPixmap:
+    """Render a crisp pure-Qt QPixmap QR code (zero QtSvg dependency)."""
+    matrix = encode_qr_matrix(text)
+    n = len(matrix)
+    side = (n + quiet * 2) * module_px
+    img = QImage(side, side, _IMG_FORMAT_RGB32)
+    img.fill(QColor("#ffffff"))
+    dark_px = QColor("#0f172a").rgb()
+    for r in range(n):
+        row = matrix[r]
+        py0 = (r + quiet) * module_px
+        for c in range(n):
+            if row[c]:
+                px0 = (c + quiet) * module_px
+                for dy in range(module_px):
+                    for dx in range(module_px):
+                        img.setPixel(px0 + dx, py0 + dy, dark_px)
+    return QPixmap.fromImage(img)
+
+
+_IMG_FORMAT_RGB32 = getattr(QImage, "Format", QImage).Format_RGB32
+
+
+class PhoneDrawDialog(QDialog):
+    """QR-code companion dialog that streams finished sketches from a phone straight into Create a Seal."""
+
+    def __init__(
+        self,
+        parent=None,
+        bg_color: str = "#f8f4ec",
+        width: int = 800,
+        height: int = 800,
+        on_drawing=None,
+    ) -> None:
+        super().__init__(parent or mw)
+        self._bg_color = bg_color
+        self._canvas_w = width
+        self._canvas_h = height
+        self._on_drawing = on_drawing
+        self._closed = False
+        self._polling_busy = False
+        self._last_seq = 0
+        self._code = ""
+        self._url = ""
+        cfg = get_config()
+        self._worker_url = (cfg.get("share_worker_url") or DEFAULT_WORKER_URL).strip() or DEFAULT_WORKER_URL
+
+        self.setWindowTitle("Draw on Phone — AnkiSeal")
+        _set_addon_window_icon(self)
+        self.setMinimumWidth(420)
+        self.resize(440, 520)
+
+        t = get_tokens(self)
+        self.setStyleSheet(build_dialog_qss(t))
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 18, 20, 18)
+        outer.setSpacing(12)
+
+        hdr = QLabel("Draw on Your Phone")
+        hdr.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {t['text']};")
+        hdr.setAlignment(_ALIGN_CENTER)
+        outer.addWidget(hdr)
+
+        sub = QLabel("Scan this QR code with your phone camera to sketch with touch or stylus, then tap <b>Send to Anki</b>.")
+        sub.setWordWrap(True)
+        sub.setAlignment(_ALIGN_CENTER)
+        sub.setStyleSheet(f"font-size: 12px; color: {t['muted']};")
+        outer.addWidget(sub)
+
+        qr_card = QFrame()
+        qr_card.setStyleSheet(
+            "QFrame { background: #ffffff; border-radius: 16px; border: 1px solid rgba(15,23,42,0.12); }"
+        )
+        qr_lay = QVBoxLayout(qr_card)
+        qr_lay.setContentsMargins(18, 18, 18, 18)
+        qr_lay.setAlignment(_ALIGN_CENTER)
+
+        self.qr_lbl = QLabel("Starting session…")
+        self.qr_lbl.setAlignment(_ALIGN_CENTER)
+        self.qr_lbl.setMinimumSize(230, 230)
+        self.qr_lbl.setStyleSheet("color: #334155; font-size: 12.5px; border: none; background: transparent;")
+        qr_lay.addWidget(self.qr_lbl)
+        outer.addWidget(qr_card, 0, _ALIGN_CENTER)
+
+        self.status_lbl = QLabel("Connecting to AnkiSeal relay…")
+        self.status_lbl.setWordWrap(True)
+        self.status_lbl.setAlignment(_ALIGN_CENTER)
+        self.status_lbl.setStyleSheet(
+            f"font-size: 12px; font-weight: 600; color: {t['accent']}; padding: 4px 10px;"
+        )
+        outer.addWidget(self.status_lbl)
+
+        url_row = QHBoxLayout()
+        url_row.setSpacing(8)
+        self.url_edit = QLineEdit()
+        self.url_edit.setReadOnly(True)
+        self.url_edit.setPlaceholderText("Generating phone link…")
+        url_row.addWidget(self.url_edit, 1)
+
+        self.copy_btn = QPushButton("Copy Link")
+        self.copy_btn.setEnabled(False)
+        qconnect(self.copy_btn.clicked, self._copy_url)
+        url_row.addWidget(self.copy_btn)
+        outer.addLayout(url_row)
+
+        note = QLabel("Works over Wi-Fi or cellular · Session expires in 15 min & deletes on close.")
+        note.setWordWrap(True)
+        note.setAlignment(_ALIGN_CENTER)
+        note.setStyleSheet(f"font-size: 10.5px; color: {t['muted']};")
+        outer.addWidget(note)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch(1)
+        done_btn = QPushButton("Done")
+        done_btn.setObjectName("primary")
+        done_btn.setMinimumWidth(110)
+        qconnect(done_btn.clicked, self.accept)
+        btn_row.addWidget(done_btn)
+        btn_row.addStretch(1)
+        outer.addLayout(btn_row)
+
+        self._poll_timer = QTimer(self)
+        self._poll_timer.setInterval(2000)
+        self._poll_timer.timeout.connect(self._poll_tick)
+
+        threading.Thread(target=self._start_session_bg, daemon=True).start()
+
+    def _safe_ui(self, fn) -> None:
+        QTimer.singleShot(0, lambda: (None if self._closed else fn()))
+
+    def _start_session_bg(self) -> None:
+        try:
+            data = create_draw_session(
+                self._worker_url,
+                bg_color=self._bg_color,
+                width=self._canvas_w,
+                height=self._canvas_h,
+            )
+        except Exception as exc:
+            msg = str(exc)
+            self._safe_ui(lambda: self._show_error(msg))
+            return
+
+        code = str(data.get("code", "")).strip()
+        url = str(data.get("url", "")).strip()
+        self._safe_ui(lambda: self._on_session_ready(code, url))
+
+    def _show_error(self, msg: str) -> None:
+        self.qr_lbl.setText("Unavailable")
+        self.status_lbl.setStyleSheet("font-size: 12px; font-weight: 600; color: #f87171;")
+        self.status_lbl.setText(f"Could not start session: {msg}")
+
+    def _on_session_ready(self, code: str, url: str) -> None:
+        self._code = code
+        self._url = url
+        self.url_edit.setText(url)
+        self.copy_btn.setEnabled(True)
+        try:
+            pix = _render_qr_pixmap(url, module_px=6, quiet=3)
+            self.qr_lbl.setPixmap(pix)
+        except Exception as exc:
+            self.qr_lbl.setText(f"Open link below\n({exc})")
+        self.status_lbl.setText("Waiting for phone… draw and tap Send to Anki.")
+        self._poll_timer.start()
+
+    def _copy_url(self) -> None:
+        if self._url:
+            QApplication.clipboard().setText(self._url)
+            tooltip("Phone drawing link copied.")
+
+    def _poll_tick(self) -> None:
+        if self._closed or self._polling_busy or not self._code:
+            return
+        self._polling_busy = True
+        code = self._code
+        last_seq = self._last_seq
+
+        def _worker() -> None:
+            try:
+                res = poll_draw_session(self._worker_url, code)
+                seq = int(res.get("seq") or 0)
+                if res.get("ready") and seq > last_seq:
+                    png_bytes = download_draw_image(self._worker_url, code)
+                    self._safe_ui(lambda: self._deliver_drawing(seq, png_bytes))
+            except Exception:
+                pass
+            finally:
+                self._polling_busy = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _deliver_drawing(self, seq: int, png_bytes: bytes) -> None:
+        if seq <= self._last_seq:
+            return
+        self._last_seq = seq
+        self.status_lbl.setStyleSheet("font-size: 12px; font-weight: 600; color: #22c55e;")
+        label = "Drawing received! Send again to update, or click Done." if seq == 1 else f"Updated from phone (#{seq})! Send again or click Done."
+        self.status_lbl.setText(label)
+        if self._on_drawing:
+            data_url = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+            self._on_drawing(data_url)
+
+    def _cleanup(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            self._poll_timer.stop()
+        except Exception:
+            pass
+        code = self._code
+        if code:
+            threading.Thread(
+                target=delete_draw_session,
+                args=(self._worker_url, code),
+                daemon=True,
+            ).start()
+
+    def done(self, result: int) -> None:
+        self._cleanup()
+        super().done(result)
+
+    def closeEvent(self, event) -> None:
+        self._cleanup()
+        super().closeEvent(event)
+
+
 class ArtStudioDialog(QDialog):
     """Create a Seal — built-in UHub-styled drawing, text, and clipboard canvas."""
 
@@ -1730,6 +1964,26 @@ class ArtStudioDialog(QDialog):
                 payload = {}
         else:
             action, payload = rest, {}
+
+        if action == "draw_on_phone":
+            bg_c = str(payload.get("bgColor", "#f8f4ec"))
+            cw = int(payload.get("width", 800) or 800)
+            ch = int(payload.get("height", 800) or 800)
+            self.web.eval("if (window.__ankisealPhoneSessionStart) window.__ankisealPhoneSessionStart();")
+
+            def _apply_phone(data_url: str) -> None:
+                if self._cleaned:
+                    return
+                arg = json.dumps(data_url).replace("</", "<\\/")
+                self.web.eval(
+                    f"if (window.__ankisealPhoneSessionApply) window.__ankisealPhoneSessionApply({arg});"
+                )
+
+            dlg = PhoneDrawDialog(self, bg_color=bg_c, width=cw, height=ch, on_drawing=_apply_phone)
+            dlg.exec()
+            if not self._cleaned:
+                self.web.eval("if (window.__ankisealPhoneSessionEnd) window.__ankisealPhoneSessionEnd();")
+            return True
 
         if action == "import_image":
             path, _ = QFileDialog.getOpenFileName(

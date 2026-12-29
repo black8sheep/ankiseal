@@ -74,9 +74,10 @@
   /* Clean Project Header */
   .topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 6px 10px;
     padding: 8px 12px;
   }
 
@@ -84,7 +85,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .brand {
@@ -94,10 +97,19 @@
     margin-right: 4px;
     user-select: none;
     white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .topbar button, .bottom button, .text-bar button {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .title-input {
     width: 155px;
+    min-width: 110px;
+    max-width: 175px;
+    flex: 0 1 155px;
     font: inherit;
     font-size: 12px;
     font-weight: 500;
@@ -440,14 +452,17 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 8px 14px;
     padding: 8px 14px;
   }
 
   .prop-group {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .prop-label {
@@ -676,6 +691,10 @@
         <div class="card canvas-strip">
           <div class="group">
             <button type="button" id="btnImportImg" title="Place a photo onto the canvas so you can draw or write over it">Draw on Photo&hellip;</button>
+            <button type="button" id="btnDrawPhone" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;border-color:rgba(56,189,248,0.45);background:var(--accent-soft);color:var(--accent);" title="Scan a QR code to sketch on your phone screen and send it straight here">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="10.5" y1="18.2" x2="13.5" y2="18.2"/></svg>
+              <span>Draw on Phone</span>
+            </button>
             <button type="button" id="btnPaste" title="Paste image from clipboard (Cmd/Ctrl+V)">Paste Image</button>
             <button type="button" id="btnCopy" title="Copy flattened canvas (Cmd/Ctrl+C)">Copy</button>
             <button type="button" class="quiet" id="btnClear" title="Clear all strokes and text">Clear</button>
@@ -899,6 +918,45 @@
         loadDraftObject(opts.draft);
       }
       applyZoom(computeFitZoom());
+    };
+
+    let phoneBaseDataUrl = null;
+    window.__ankisealPhoneSessionStart = function () {
+      phoneBaseDataUrl = canvas.toDataURL("image/png");
+    };
+    window.__ankisealPhoneSessionApply = function (dataUrl) {
+      if (!dataUrl) return;
+      const drawOverlay = () => {
+        const img = new Image();
+        img.onload = function () {
+          const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+          const w = img.naturalWidth * scale;
+          const h = img.naturalHeight * scale;
+          ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+          toast("Drawing received from phone!");
+        };
+        img.src = dataUrl;
+      };
+      if (phoneBaseDataUrl !== null) {
+        if (!history.length || history[history.length - 1] !== phoneBaseDataUrl) {
+          history.push(phoneBaseDataUrl);
+          if (history.length > MAX_HIST) history.shift();
+          redoStack.length = 0;
+        }
+        const baseImg = new Image();
+        baseImg.onload = function () {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
+          drawOverlay();
+        };
+        baseImg.src = phoneBaseDataUrl;
+      } else {
+        pushHistory();
+        drawOverlay();
+      }
+    };
+    window.__ankisealPhoneSessionEnd = function () {
+      phoneBaseDataUrl = null;
     };
 
     window.__ankisealImportImage = function (dataUrl, label) {
@@ -1555,6 +1613,13 @@
     });
 
     document.getElementById("btnImportImg").addEventListener("click", () => sendCmd("import_image"));
+    document.getElementById("btnDrawPhone").addEventListener("click", () => {
+      sendCmd("draw_on_phone", {
+        bgColor,
+        width: canvas.width,
+        height: canvas.height,
+      });
+    });
     document.getElementById("btnOpenDrafts").addEventListener("click", () => sendCmd("open_drafts"));
     document.getElementById("btnSaveDraft").addEventListener("click", () => {
       sendCmd("save_draft", {

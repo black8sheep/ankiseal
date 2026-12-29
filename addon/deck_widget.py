@@ -715,10 +715,10 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
   }}
   .akg-bar {{
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 10px;
     padding: 7px 11px;
     background: rgba(20, 18, 16, 0.96);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -726,10 +726,11 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
   }}
   .akg-group {{
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
     min-width: 0;
+    max-width: 100%;
   }}
   .akg-brand {{
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
@@ -739,10 +740,12 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     margin-right: 4px;
     color: #f5ecdc;
     white-space: nowrap;
+    flex-shrink: 0;
   }}
   .akg-zoom-pill {{
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
     border-radius: 7px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.13);
@@ -776,6 +779,11 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     height: 16px;
     background: rgba(255, 255, 255, 0.14);
     margin: 0 2px;
+    flex-shrink: 0;
+  }}
+  @media (max-width: 720px) {{
+    .akg-sep {{ display: none; }}
+    .akg-bar {{ padding: 6px 9px; gap: 6px 8px; }}
   }}
   #akg-root button, #akg-root select {{
     font: inherit;
@@ -787,6 +795,8 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     border-radius: 6px;
     padding: 5px 9px;
     min-height: 28px;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     color-scheme: dark;
     transition: background 0.15s, border-color 0.15s;

@@ -8,7 +8,7 @@
 ## Description (Markdown for AnkiWeb)
 
 ```markdown
-![AnkiSeal — Sealed Art Challenges](https://raw.githubusercontent.com/black8sheep/ankiseal/main/docs/screenshots/hero_banner.webp?v=2)
+![AnkiSeal — Sealed Art Challenges](https://raw.githubusercontent.com/black8sheep/ankiseal/c06e2ea/docs/screenshots/hero_banner.webp)
 
 - **Mystery Art Reveals** — images stay scrambled and hidden until you complete your card goal.
 - **Create a Seal Studio** — draw right inside Anki with pens, markers, shapes, text, photo tracing & drafts.
@@ -21,7 +21,7 @@
 
 ### 1. How It Works — Send a Sealed Challenge
 
-![Step 1: Create, share link, and unlock by studying](https://raw.githubusercontent.com/black8sheep/ankiseal/main/docs/screenshots/shot_steps.webp?v=2)
+![Step 1: Create, share link, and unlock by studying](https://raw.githubusercontent.com/black8sheep/ankiseal/c06e2ea/docs/screenshots/shot_steps.webp)
 
 Click **+ Create** in the Gallery header (or `Tools → AnkiSeal → Create Challenge…`), draw or pick an image, set your goal & messages, and click **Seal & Copy Link**.
 
@@ -31,7 +31,7 @@ Receivers pick which of their own decks count toward the goal.
 
 ### 2. Progressive Mystery Reveals
 
-![Step 2: Gradual mosaic-to-edge-first reveals](https://raw.githubusercontent.com/black8sheep/ankiseal/main/docs/screenshots/shot_reveal.webp?v=2)
+![Step 2: Gradual mosaic-to-edge-first reveals](https://raw.githubusercontent.com/black8sheep/ankiseal/c06e2ea/docs/screenshots/shot_reveal.webp)
 
 Artwork unscrambles gradually as reviews accumulate, with optional **kintsugi gold repair lines** for missed (*Again*) cards you relearn.
 
@@ -41,7 +41,7 @@ Unfinished pieces stay off the Gallery wall until they reach `100%`.
 
 ### 3. Customizable Gallery Wall
 
-![Step 3: Hang finished seals on customizable walls](https://raw.githubusercontent.com/black8sheep/ankiseal/main/docs/screenshots/shot_gallery.webp?v=2)
+![Step 3: Hang finished seals on customizable walls](https://raw.githubusercontent.com/black8sheep/ankiseal/c06e2ea/docs/screenshots/shot_gallery.webp)
 
 Only finished pieces hang in the Gallery. Arrange freely, pinch to zoom, lock/unlock dragging on the home screen, or collapse the Gallery into a compact **AnkiSeal** pill anytime.
 

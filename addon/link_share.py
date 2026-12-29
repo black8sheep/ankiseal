@@ -185,3 +185,86 @@ def download_seal_blob(
     except SealFormatError as exc:
         raise LinkShareError(str(exc)) from exc
     return data
+
+
+# ---------------------------------------------------------------------------
+# Draw on Phone temporary relay sessions (15-min TTL on Cloudflare Worker)
+# ---------------------------------------------------------------------------
+
+def create_draw_session(
+    worker_url: str,
+    bg_color: str = "#f8f4ec",
+    width: int = 800,
+    height: int = 800,
+    timeout: int = DEFAULT_TIMEOUT,
+) -> dict:
+    """Create a short-lived phone drawing session; returns {code, url, pollUrl, imageUrl}."""
+    base = normalize_worker_url(worker_url)
+    payload = json.dumps({
+        "bg": (bg_color or "#f8f4ec").strip(),
+        "w": int(width or 800),
+        "h": int(height or 800),
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base}/draw-session",
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "AnkiSeal/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise LinkShareError(f"Could not start phone session (HTTP {exc.code}).") from exc
+    except Exception as exc:
+        raise LinkShareError(f"Could not reach AnkiSeal server:\n{exc}") from exc
+    if not body.get("code") or not body.get("url"):
+        raise LinkShareError("Server did not return a valid session.")
+    return body
+
+
+def poll_draw_session(worker_url: str, code: str, timeout: int = 10) -> dict:
+    """Check whether the phone has uploaded a new drawing snapshot."""
+    base = normalize_worker_url(worker_url)
+    req = urllib.request.Request(
+        f"{base}/draw/{urllib.parse.quote(code)}/poll",
+        headers={"User-Agent": "AnkiSeal/1.0"},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def download_draw_image(worker_url: str, code: str, timeout: int = DEFAULT_TIMEOUT) -> bytes:
+    """Download the latest PNG drawn on the phone."""
+    base = normalize_worker_url(worker_url)
+    req = urllib.request.Request(
+        f"{base}/draw/{urllib.parse.quote(code)}/image",
+        headers={"User-Agent": "AnkiSeal/1.0"},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
+        data = resp.read(MAX_DOWNLOAD_BYTES + 1)
+    if len(data) > MAX_DOWNLOAD_BYTES:
+        raise LinkShareError("Phone drawing exceeds size limit.")
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise LinkShareError("Invalid PNG received from phone.")
+    return data
+
+
+def delete_draw_session(worker_url: str, code: str, timeout: int = 8) -> None:
+    """Best-effort cleanup of a temporary phone drawing session."""
+    try:
+        base = normalize_worker_url(worker_url)
+        req = urllib.request.Request(
+            f"{base}/draw/{urllib.parse.quote(code)}",
+            headers={"User-Agent": "AnkiSeal/1.0"},
+            method="DELETE",
+        )
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()):
+            pass
+    except Exception:
+        pass

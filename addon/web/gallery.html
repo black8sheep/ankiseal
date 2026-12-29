@@ -182,10 +182,10 @@
     right: 14px;
     z-index: 9000;
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 6px 10px;
     padding: 7px 12px;
     border-radius: 12px;
     background: var(--bar-bg);
@@ -199,8 +199,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     min-width: 0;
+    max-width: 100%;
   }
 
   .brand {
@@ -211,6 +212,7 @@
     margin-right: 6px;
     color: #f5ecdc;
     white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .btn-accent {
@@ -227,6 +229,7 @@
   .zoom-pill {
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
     border-radius: 7px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.13);
@@ -345,6 +348,8 @@
     border-radius: 7px;
     padding: 5px 10px;
     min-height: 29px;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     color-scheme: dark;
     transition: background 0.15s, border-color 0.15s, transform 0.1s;
@@ -597,7 +602,7 @@
     text-wrap: balance;
   }
 
-  /* Bottom Inspector Dock — slim single-row floating bar */
+  /* Bottom Inspector Dock — slim floating bar, wraps cleanly when narrow */
   .dock {
     position: fixed;
     bottom: 12px;
@@ -605,17 +610,18 @@
     transform: translateX(-50%);
     z-index: 9000;
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 5px 10px;
+    gap: 5px 6px;
+    padding: 6px 10px;
     border-radius: 10px;
     background: var(--bar-bg);
     backdrop-filter: blur(16px);
     border: 1px solid var(--bar-border);
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     color: #f0ebe2;
+    width: max-content;
     max-width: calc(100vw - 24px);
     transition: opacity 0.2s, transform 0.2s;
   }
@@ -625,10 +631,16 @@
     font-size: 11px;
     border-radius: 6px;
     white-space: nowrap;
+    flex-shrink: 0;
   }
   .dock select {
-    min-width: 136px;
+    min-width: 112px;
+    max-width: 180px;
     padding-right: 22px;
+  }
+  @media (max-width: 720px) {
+    .sep { display: none; }
+    .topbar { left: 10px; right: 10px; padding: 6px 9px; gap: 6px 8px; }
   }
   .dock.hidden {
     opacity: 0;
