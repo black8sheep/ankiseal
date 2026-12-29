@@ -1,0 +1,12 @@
+{
+  "default_deck_filter": "AnKing",
+  "show_on_deck_browser": true,
+  "show_gallery_on_deck_browser": true,
+  "show_stats_tooltip": true,
+  "min_review_ms": 0,
+  "max_image_dim": 1200,
+  "jpeg_quality": 86,
+  "canvas_max_width": 460,
+  "share_worker_url": "https://ankiseal-share.black8sheep.workers.dev",
+  "share_upload_key": ""
+}

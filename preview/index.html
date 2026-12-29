@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnkiSeal — Interactive Reveal Lab</title>
+  <style>
+    :root {
+      --bg: #151412;
+      --panel: #1f1d1a;
+      --panel-border: #332f29;
+      --text: #efe9de;
+      --muted: #a69d8f;
+      --gold: #e3be68;
+      --gold-dim: rgba(227, 190, 104, 0.16);
+      --accent: #d4aa53;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #242019 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 20px 28px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 24px;
+      padding: 24px 28px 32px;
+      max-width: 1300px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 880px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .frame {
+      position: relative;
+      background: #f2ece1;
+      padding: 16px;
+      border-radius: 6px;
+      box-shadow:
+        0 26px 65px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
+      max-width: 100%;
+      transition: transform 0.25s ease;
+    }
+
+    .frame.drag-over {
+      outline: 2px dashed var(--gold);
+      outline-offset: 6px;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 66vh;
+      width: auto;
+      height: auto;
+      border-radius: 2px;
+    }
+
+    .plaque {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    .plaque strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .plaque .dot { opacity: 0.4; }
+
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      height: fit-content;
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .label-row .val {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    select, button {
+      font: inherit;
+      color: var(--text);
+      background: #292622;
+      border: 1px solid #3c3730;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    select:hover, button:hover {
+      border-color: #6b5d42;
+      background: #312d27;
+    }
+
+    button.primary {
+      background: var(--gold-dim);
+      border-color: rgba(227, 190, 104, 0.45);
+      color: #f6df9d;
+      font-weight: 500;
+    }
+
+    button.primary:hover {
+      background: rgba(227, 190, 104, 0.25);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .presets button {
+      padding: 7px 6px;
+      font-size: 11.5px;
+    }
+
+    .drop-hint {
+      border: 1px dashed #4a4339;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .drop-hint:hover {
+      border-color: var(--gold);
+      color: var(--text);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .toggle-row input[type="checkbox"] {
+      accent-color: var(--gold);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .secret-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(227, 190, 104, 0.08);
+      border: 1px solid rgba(227, 190, 104, 0.25);
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 13.5px;
+      color: #f3dfad;
+      text-align: center;
+      display: none;
+    }
+
+    .secret-box.visible { display: block; }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.07);
+      margin: 2px 0;
+    }
+
+    .milestone-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .milestone-chips button {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 999px;
+      flex: 1;
+      min-width: 44px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AnkiSeal &mdash; Reveal Lab</h1>
+    <p>Drop any image to preview how your friend&rsquo;s mystery AnKing challenge unfolds from 0% to 100%.</p>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div class="frame" id="frame">
+        <canvas id="canvas"></canvas>
+      </div>
+
+      <div class="plaque" id="plaque">
+        <span>From <strong>Maya</strong></span>
+        <span class="dot">&middot;</span>
+        <span id="plaqueHint">&ldquo;For your Cardio block &mdash; trust the process&rdquo;</span>
+        <span class="dot">&middot;</span>
+        <span id="plaqueProgress">0 / 1,000 reviews (0%)</span>
+      </div>
+
+      <div class="secret-box" id="secretBox">
+        &ldquo;You actually did it! Coffee&rsquo;s on me after the exam.&rdquo;
+      </div>
+    </section>
+
+    <aside class="controls">
+      <div class="group">
+        <div class="label-row">
+          <span>Challenge Progress</span>
+          <span class="val" id="progressVal">18%</span>
+        </div>
+        <input type="range" id="progress" min="0" max="100" step="0.5" value="18" />
+        <div class="milestone-chips">
+          <button type="button" data-p="5">5%</button>
+          <button type="button" data-p="25">25%</button>
+          <button type="button" data-p="50">50%</button>
+          <button type="button" data-p="75">75%</button>
+          <button type="button" data-p="100">100%</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="playBtn">Play Reveal</button>
+        <button type="button" id="reseedBtn">New Seed</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="group">
+        <div class="label-row"><span>Reveal Style</span></div>
+        <select id="mode">
+          <option value="anti_spoiler">Mosaic &rarr; Edge-First (Recommended)</option>
+          <option value="quadtree">Abstract Quadtree Mosaic</option>
+          <option value="plaster">Fresco Plaster Restoration</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <div class="label-row">
+          <span>Anti-Spoiler Holdback</span>
+          <span class="val" id="spoilerVal">78%</span>
+        </div>
+        <input type="range" id="spoilerStrength" min="0" max="100" value="78" />
+      </div>
+
+      <div class="group">
+        <div class="toggle-row">
+          <label for="kintsugiToggle">Kintsugi Gold (relearned lapses)</label>
+          <input type="checkbox" id="kintsugiToggle" checked />
+        </div>
+        <div class="label-row">
+          <span>Relearned Cards</span>
+          <span class="val" id="lapseVal">24</span>
+        </div>
+        <input type="range" id="lapses" min="0" max="160" value="24" />
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="group">
+        <div class="label-row"><span>Sample Mystery Prints</span></div>
+        <div class="presets">
+          <button type="button" data-sample="mountain">Alpine Dusk</button>
+          <button type="button" data-sample="wave">Night Wave</button>
+          <button type="button" data-sample="botanical">Rose Sun</button>
+        </div>
+        <label class="drop-hint" for="fileInput">
+          Drop your own image here or click to choose
+          <input type="file" id="fileInput" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="saveBtn">Export PNG</button>
+        <button type="button" id="peekBtn">Peek 100%</button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="../addon/web/reveal_engine.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("canvas");
+      const frame = document.getElementById("frame");
+      const progressInput = document.getElementById("progress");
+      const progressVal = document.getElementById("progressVal");
+      const plaqueProgress = document.getElementById("plaqueProgress");
+      const secretBox = document.getElementById("secretBox");
+      const modeSelect = document.getElementById("mode");
+      const spoilerInput = document.getElementById("spoilerStrength");
+      const spoilerVal = document.getElementById("spoilerVal");
+      const kintsugiToggle = document.getElementById("kintsugiToggle");
+      const lapsesInput = document.getElementById("lapses");
+      const lapseVal = document.getElementById("lapseVal");
+      const playBtn = document.getElementById("playBtn");
+      const reseedBtn = document.getElementById("reseedBtn");
+      const saveBtn = document.getElementById("saveBtn");
+      const peekBtn = document.getElementById("peekBtn");
+      const fileInput = document.getElementById("fileInput");
+
+      let seed = 42197;
+      let analysis = null;
+      let animId = null;
+
+      function createSampleImage(kind) {
+        const c = document.createElement("canvas");
+        c.width = 760;
+        c.height = 560;
+        const ctx = c.getContext("2d");
+
+        if (kind === "mountain") {
+          // Painterly alpine sunset with crescent moon & reflective lake
+          const sky = ctx.createLinearGradient(0, 0, 0, 340);
+          sky.addColorStop(0, "#1d2642");
+          sky.addColorStop(0.45, "#5c4d6f");
+          sky.addColorStop(0.8, "#c77d63");
+          sky.addColorStop(1, "#f2c185");
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, 760, 360);
+
+          // Glowing sun
+          const sun = ctx.createRadialGradient(380, 250, 12, 380, 250, 120);
+          sun.addColorStop(0, "#fff4cf");
+          sun.addColorStop(0.45, "rgba(255, 211, 130, 0.7)");
+          sun.addColorStop(1, "rgba(255, 190, 110, 0)");
+          ctx.fillStyle = sun;
+          ctx.beginPath();
+          ctx.arc(380, 250, 120, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Stars
+          const rng = SealedArtEngine.mulberry32(77);
+          ctx.fillStyle = "rgba(255,248,225,0.8)";
+          for (let i = 0; i < 65; i++) {
+            const sx = rng() * 760;
+            const sy = rng() * 190;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 0.6 + rng() * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Distant range
+          ctx.fillStyle = "#3f3854";
+          ctx.beginPath();
+          ctx.moveTo(0, 340);
+          ctx.lineTo(130, 220);
+          ctx.lineTo(240, 285);
+          ctx.lineTo(395, 155);
+          ctx.lineTo(540, 265);
+          ctx.lineTo(650, 200);
+          ctx.lineTo(760, 290);
+          ctx.lineTo(760, 360);
+          ctx.lineTo(0, 360);
+          ctx.closePath();
+          ctx.fill();
+
+          // Sunlit snow edge
+          ctx.fillStyle = "#e8b48c";
+          ctx.beginPath();
+          ctx.moveTo(395, 155);
+          ctx.lineTo(445, 215);
+          ctx.lineTo(405, 210);
+          ctx.lineTo(385, 240);
+          ctx.closePath();
+          ctx.fill();
+
+          // Foreground dark ridge
+          ctx.fillStyle = "#1b202b";
+          ctx.beginPath();
+          ctx.moveTo(0, 355);
+          ctx.lineTo(175, 265);
+          ctx.lineTo(300, 330);
+          ctx.lineTo(475, 315);
+          ctx.lineTo(610, 250);
+          ctx.lineTo(760, 340);
+          ctx.lineTo(760, 390);
+          ctx.lineTo(0, 390);
+          ctx.closePath();
+          ctx.fill();
+
+          // Lake reflection
+          const lake = ctx.createLinearGradient(0, 360, 0, 560);
+          lake.addColorStop(0, "#4f465e");
+          lake.addColorStop(0.4, "#293142");
+          lake.addColorStop(1, "#121722");
+          ctx.fillStyle = lake;
+          ctx.fillRect(0, 360, 760, 200);
+
+          // Shimmer path
+          for (let y = 365; y < 550; y += 7) {
+            const spread = 24 + (y - 360) * 0.45;
+            ctx.fillStyle = `rgba(248, 208, 146, ${(0.42 * (1 - (y - 360) / 220)).toFixed(3)})`;
+            ctx.fillRect(380 - spread / 2 + (rng() - 0.5) * 18, y, spread * (0.4 + rng() * 0.6), 2.5);
+          }
+
+          // Silhouetted pines left & right
+          ctx.fillStyle = "#0e121a";
+          const drawPine = (px, py, s) => {
+            ctx.beginPath();
+            ctx.moveTo(px, py - s * 2.2);
+            ctx.lineTo(px - s * 0.65, py);
+            ctx.lineTo(px + s * 0.65, py);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(px, py - s * 3.0);
+            ctx.lineTo(px - s * 0.48, py - s * 1.2);
+            ctx.lineTo(px + s * 0.48, py - s * 1.2);
+            ctx.closePath();
+            ctx.fill();
+          };
+          drawPine(55, 420, 42);
+          drawPine(102, 430, 34);
+          drawPine(705, 430, 46);
+          drawPine(655, 442, 30);
+        } else if (kind === "wave") {
+          // Indigo woodblock-inspired wave & red rising sun
+          ctx.fillStyle = "#efe5cf";
+          ctx.fillRect(0, 0, 760, 560);
+
+          ctx.fillStyle = "#c84630";
+          ctx.beginPath();
+          ctx.arc(470, 210, 95, 0, Math.PI * 2);
+          ctx.fill();
+
+          const layers = [
+            { y: 310, amp: 28, freq: 0.011, color: "#5c7fa3", phase: 0.4 },
+            { y: 355, amp: 36, freq: 0.014, color: "#2d5278", phase: 1.6 },
+            { y: 405, amp: 44, freq: 0.013, color: "#193556", phase: 2.9 },
+            { y: 465, amp: 30, freq: 0.017, color: "#0f2238", phase: 0.8 },
+          ];
+          layers.forEach((l) => {
+            ctx.fillStyle = l.color;
+            ctx.beginPath();
+            ctx.moveTo(0, 560);
+            for (let x = 0; x <= 760; x += 8) {
+              const y = l.y + Math.sin(x * l.freq + l.phase) * l.amp + Math.cos(x * 0.029) * 10;
+              ctx.lineTo(x, y);
+            }
+            ctx.lineTo(760, 560);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = "rgba(245, 240, 228, 0.78)";
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            for (let x = 0; x <= 760; x += 8) {
+              const y = l.y + Math.sin(x * l.freq + l.phase) * l.amp + Math.cos(x * 0.029) * 10;
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          });
+
+          // Sweeping crest
+          ctx.fillStyle = "#16304e";
+          ctx.beginPath();
+          ctx.moveTo(0, 390);
+          ctx.bezierCurveTo(100, 120, 340, 95, 365, 235);
+          ctx.bezierCurveTo(320, 185, 225, 210, 215, 365);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = "#f7f1e3";
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(140, 185);
+          ctx.bezierCurveTo(220, 118, 338, 125, 365, 235);
+          ctx.stroke();
+
+          // Golden boat silhouette
+          ctx.fillStyle = "#d9a34a";
+          ctx.beginPath();
+          ctx.moveTo(490, 408);
+          ctx.quadraticCurveTo(565, 435, 650, 392);
+          ctx.quadraticCurveTo(570, 412, 490, 408);
+          ctx.fill();
+        } else {
+          // Stained-glass botanical medallion
+          ctx.fillStyle = "#1f2b29";
+          ctx.fillRect(0, 0, 760, 560);
+
+          const cx = 380;
+          const cy = 280;
+          const rings = [245, 195, 140, 82];
+          const colors = ["#2f4e48", "#3e6b62", "#c87d55", "#e8b85a"];
+          rings.forEach((r, idx) => {
+            ctx.fillStyle = colors[idx];
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#161a19";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+          });
+
+          const petals = 12;
+          for (let i = 0; i < petals; i++) {
+            const a = (i / petals) * Math.PI * 2;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(a);
+            ctx.fillStyle = i % 2 === 0 ? "#d96b4e" : "#4b8b83";
+            ctx.beginPath();
+            ctx.moveTo(40, 0);
+            ctx.quadraticCurveTo(115, -42, 195, 0);
+            ctx.quadraticCurveTo(115, 42, 40, 0);
+            ctx.fill();
+            ctx.strokeStyle = "#161a19";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = "#f4d482";
+            ctx.beginPath();
+            ctx.arc(145, 0, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = "#fff1c7";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        return c;
+      }
+
+      function loadAnalysisFromSource(imgSource, natW, natH) {
+        const maxDim = 760;
+        const scale = Math.min(1, maxDim / Math.max(natW, natH));
+        const w = Math.max(120, Math.round(natW * scale));
+        const h = Math.max(120, Math.round(natH * scale));
+        analysis = SealedArtEngine.analyzeImage(imgSource, w, h);
+        render();
+      }
+
+      function render() {
+        if (!analysis) return;
+        const pct = parseFloat(progressInput.value);
+        const progress = pct / 100;
+        const reviews = Math.round(progress * 1000);
+        const lapses = parseInt(lapsesInput.value, 10);
+
+        progressVal.textContent = `${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
+        spoilerVal.textContent = `${spoilerInput.value}%`;
+        lapseVal.textContent = `${lapses}`;
+        plaqueProgress.textContent = `${reviews.toLocaleString()} / 1,000 reviews (${Math.round(pct)}%)`;
+        secretBox.classList.toggle("visible", pct >= 100);
+
+        SealedArtEngine.renderReveal(canvas, analysis, {
+          progress,
+          mode: modeSelect.value,
+          seed,
+          kintsugi: kintsugiToggle.checked,
+          relearnedLapses: lapses,
+          spoilerStrength: parseInt(spoilerInput.value, 10) / 100,
+        });
+      }
+
+      function stopAnim() {
+        if (animId !== null) {
+          cancelAnimationFrame(animId);
+          animId = null;
+          playBtn.textContent = "Play Reveal";
+        }
+      }
+
+      playBtn.addEventListener("click", () => {
+        if (animId !== null) {
+          stopAnim();
+          return;
+        }
+        let startP = parseFloat(progressInput.value);
+        if (startP >= 99.5) startP = 0;
+        progressInput.value = startP;
+        playBtn.textContent = "Pause";
+        const startTime = performance.now();
+        const duration = (100 - startP) * 90; // ~9s for full 0->100
+
+        function tick(now) {
+          const t = Math.min(1, (now - startTime) / Math.max(100, duration));
+          progressInput.value = (startP + (100 - startP) * t).toFixed(1);
+          render();
+          if (t < 1) {
+            animId = requestAnimationFrame(tick);
+          } else {
+            stopAnim();
+          }
+        }
+        animId = requestAnimationFrame(tick);
+      });
+
+      reseedBtn.addEventListener("click", () => {
+        seed = Math.floor(Math.random() * 1e9) + 1;
+        render();
+      });
+
+      [progressInput, modeSelect, spoilerInput, kintsugiToggle, lapsesInput].forEach((el) => {
+        el.addEventListener("input", () => {
+          if (el === progressInput) stopAnim();
+          render();
+        });
+      });
+
+      document.querySelectorAll(".milestone-chips button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopAnim();
+          progressInput.value = btn.dataset.p;
+          render();
+        });
+      });
+
+      document.querySelectorAll(".presets button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopAnim();
+          const sample = createSampleImage(btn.dataset.sample);
+          loadAnalysisFromSource(sample, sample.width, sample.height);
+        });
+      });
+
+      function handleFile(file) {
+        if (!file || !file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => loadAnalysisFromSource(img, img.naturalWidth, img.naturalHeight);
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        frame.addEventListener(evt, (e) => {
+          e.preventDefault();
+          frame.classList.add("drag-over");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        frame.addEventListener(evt, (e) => {
+          e.preventDefault();
+          frame.classList.remove("drag-over");
+        });
+      });
+      frame.addEventListener("drop", (e) => handleFile(e.dataTransfer.files[0]));
+
+      let prevBeforePeek = null;
+      peekBtn.addEventListener("mousedown", () => {
+        prevBeforePeek = progressInput.value;
+        progressInput.value = 100;
+        render();
+      });
+      const restorePeek = () => {
+        if (prevBeforePeek !== null) {
+          progressInput.value = prevBeforePeek;
+          prevBeforePeek = null;
+          render();
+        }
+      };
+      peekBtn.addEventListener("mouseup", restorePeek);
+      peekBtn.addEventListener("mouseleave", restorePeek);
+      peekBtn.addEventListener("touchend", restorePeek);
+
+      saveBtn.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.download = `ankiseal-${Math.round(parseFloat(progressInput.value))}pct.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      });
+
+      // Boot with the alpine dusk print at 18%
+      const initial = createSampleImage("mountain");
+      loadAnalysisFromSource(initial, initial.width, initial.height);
+    })();
+  </script>
+</body>
+</html>

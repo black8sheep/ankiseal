@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Create a Seal — AnkiSeal</title>
+<style>
+  :root {
+    --surface: #0f172a;
+    --elevated: #1e293b;
+    --panel: #111a2b;
+    --subtle: rgba(148, 163, 184, 0.10);
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(148, 163, 184, 0.32);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --accent-text: #0c4a6e;
+    --hover: rgba(148, 163, 184, 0.16);
+    --opt-bg: #1e293b;
+    --opt-fg: #f1f5f9;
+    --scheme: dark;
+  }
+
+  body.light {
+    --surface: #f1f5f9;
+    --elevated: #ffffff;
+    --panel: #e9eef5;
+    --subtle: rgba(15, 23, 42, 0.045);
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.20);
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --accent-soft: rgba(2, 132, 199, 0.10);
+    --accent-text: #ffffff;
+    --hover: rgba(15, 23, 42, 0.07);
+    --opt-bg: #ffffff;
+    --opt-fg: #0f172a;
+    --scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 12px;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 10px 12px;
+    gap: 9px;
+  }
+
+  .card {
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  /* Clean Project Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+  }
+
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .brand {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-right: 4px;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  .title-input {
+    width: 155px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 8px;
+    outline: none;
+  }
+  .title-input:focus {
+    border-color: var(--accent);
+    background: var(--elevated);
+  }
+
+  .sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  button, select {
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.28;
+    color: var(--text);
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    min-height: 29px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    color-scheme: var(--scheme);
+    transition: background 0.14s, border-color 0.14s;
+  }
+  select {
+    padding-right: 24px;
+  }
+  button:hover, select:hover {
+    background: var(--hover);
+    border-color: var(--border-strong);
+  }
+  select option, select optgroup {
+    background: var(--opt-bg);
+    color: var(--opt-fg);
+    padding: 4px 10px;
+  }
+  button.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  button.primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+  button.quiet {
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+  }
+  button.quiet:hover {
+    background: var(--hover);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  /* Main Workspace */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 9px;
+  }
+
+  /* Left Tool + Brush Size Dock */
+  .tool-dock {
+    width: 138px;
+    flex-shrink: 0;
+    padding: 10px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    overflow-y: auto;
+  }
+
+  .dock-section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .dock-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 0 2px;
+    user-select: none;
+  }
+
+  /* Prominent Brush Size Control at top of left dock */
+  .size-card {
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 8px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .size-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .size-preview {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .size-dot {
+    border-radius: 50%;
+    background: var(--text);
+  }
+  .size-num {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .size-card input[type="range"] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .size-dots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .size-dot-btn {
+    height: 24px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+  }
+  .size-dot-btn span {
+    border-radius: 50%;
+    background: currentColor;
+    display: block;
+  }
+
+  .dock-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .tool-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 4px 6px;
+    border-radius: 9px;
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    min-height: 48px;
+  }
+  .tool-btn svg {
+    width: 21px;
+    height: 21px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .tool-btn span {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1;
+  }
+  .tool-btn.active span { color: var(--accent); }
+  .tool-btn.full {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 7px;
+    min-height: 35px;
+    padding: 5px 8px;
+  }
+
+  /* Right Canvas Column */
+  .stage-col {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Compact Canvas Actions Strip (Draw on Photo + Clipboard + Zoom) */
+  .canvas-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 6px 10px;
+  }
+  .canvas-strip .group {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .canvas-strip button {
+    flex-shrink: 0;
+    min-width: max-content;
+    padding: 5px 12px;
+  }
+
+  /* Contextual Text Toolbar */
+  .text-bar {
+    display: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 7px 11px;
+    background: var(--elevated);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+  }
+  .text-bar.visible { display: flex; }
+
+  /* Zoomable / Pannable Stage */
+  .stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    position: relative;
+    background:
+      radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+      var(--panel);
+    background-size: 20px 20px;
+    padding: 28px;
+  }
+  .stage.panning, .stage.panning canvas#paint {
+    cursor: grabbing !important;
+  }
+  .stage.space-ready canvas#paint {
+    cursor: grab;
+  }
+
+  .zoom-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin: auto;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    display: inline-block;
+    border-radius: 6px;
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.36);
+    overflow: hidden;
+    background: #f8f4ec;
+    line-height: 0;
+    transform-origin: center center;
+    flex-shrink: 0;
+  }
+
+  canvas#paint {
+    display: block;
+    cursor: crosshair;
+    touch-action: none;
+    background: transparent;
+  }
+
+  #textLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .text-box-item {
+    position: absolute;
+    pointer-events: auto;
+    min-width: 60px;
+    min-height: 24px;
+    padding: 3px 6px;
+    border: 1.5px dashed transparent;
+    border-radius: 5px;
+    outline: none;
+    cursor: move;
+    line-height: 1.18;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .text-box-item.selected,
+  .text-box-item:focus {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .text-box-item.editing {
+    cursor: text;
+    border-style: solid;
+  }
+
+  /* Clean Bottom Color & Canvas Ratio Bar */
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+  }
+
+  .prop-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .prop-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    user-select: none;
+    margin-right: 3px;
+  }
+
+  .swatch, .bg-swatch {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 999px;
+    border: 2px solid var(--border-strong);
+    cursor: pointer;
+  }
+  .swatch.selected, .bg-swatch.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  .color-input {
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    align-items: center;
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+  }
+  .seg-btn:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
+  .seg-btn.active {
+    background: var(--elevated);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  }
+  .seg-btn svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  .hint-chip {
+    font-size: 10.5px;
+    color: var(--muted);
+    user-select: none;
+  }
+
+  .err-banner {
+    display: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #5a1f1a;
+    color: #ffd9d4;
+    border: 1px solid #d96b5c;
+    font-size: 11.5px;
+    white-space: pre-wrap;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94);
+    color: #f1f5f9;
+    border: 1px solid var(--border-strong);
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- Row 1: Calm Project Header -->
+    <div class="card topbar">
+      <div class="group">
+        <span class="brand">Create a Seal</span>
+        <input type="text" id="draftTitle" class="title-input" value="Untitled Seal" placeholder="Artwork name…" title="Draft title" />
+        <div class="sep"></div>
+        <button type="button" id="btnUndo" title="Undo (Cmd/Ctrl+Z)">Undo</button>
+        <button type="button" id="btnRedo" title="Redo (Cmd/Ctrl+Shift+Z)">Redo</button>
+      </div>
+      <div class="group">
+        <button type="button" id="btnOpenDrafts">My Drafts</button>
+        <button type="button" id="btnSaveDraft">Save Draft</button>
+        <button type="button" id="btnSavePng">Export PNG</button>
+        <button type="button" class="primary" id="btnUseChallenge">Use in Challenge →</button>
+      </div>
+    </div>
+
+    <div class="err-banner" id="errBanner"></div>
+
+    <div class="workspace">
+      <!-- Left Tool Dock: Brush Size front & center, then Drawing / Shapes / Text -->
+      <aside class="card tool-dock">
+        <div class="dock-section">
+          <div class="dock-label">Brush Size</div>
+          <div class="size-card">
+            <div class="size-top">
+              <div class="size-preview"><div class="size-dot" id="sizeDot"></div></div>
+              <span class="size-num" id="sizeNum">7 px</span>
+            </div>
+            <input type="range" id="sizeRange" min="1" max="64" value="7" title="Stroke thickness in pixels" />
+            <div class="size-dots">
+              <button type="button" class="size-dot-btn" data-s="3" title="3 px"><span style="width:4px;height:4px;"></span></button>
+              <button type="button" class="size-dot-btn active" data-s="7" title="7 px"><span style="width:7px;height:7px;"></span></button>
+              <button type="button" class="size-dot-btn" data-s="16" title="16 px"><span style="width:11px;height:11px;"></span></button>
+              <button type="button" class="size-dot-btn" data-s="34" title="34 px"><span style="width:15px;height:15px;"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-label">Drawing</div>
+          <div class="dock-grid">
+            <button type="button" class="tool-btn active" data-tool="pen" title="Crisp Ink Pen">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19c4-1 5-6 9-6s4-6 7-8"/></svg>
+              <span>Pen</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="brush" title="Soft Brush">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" opacity="0.88"><path d="M4 18c4-2 6-5 10-6s5-4 6-6"/></svg>
+              <span>Brush</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="marker" title="Bold Marker">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linecap="square" opacity="0.82"><path d="M5 17L19 7"/></svg>
+              <span>Marker</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="highlighter" title="Translucent Highlighter">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="7.5" stroke-linecap="butt" opacity="0.55"><path d="M4 15L20 9"/></svg>
+              <span>Highlight</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="spray" title="Spray / Chalk Texture">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="8" cy="14" r="1.4"/><circle cx="12" cy="11" r="1.6"/><circle cx="15" cy="15" r="1.3"/>
+                <circle cx="11" cy="17" r="1.1"/><circle cx="16" cy="9" r="1.2"/><circle cx="9" cy="8" r="1"/>
+                <circle cx="14" cy="6" r="0.9"/><circle cx="18" cy="12" r="1.1"/><circle cx="6" cy="11" r="0.9"/>
+              </svg>
+              <span>Spray</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="eraser" title="Erase to Background">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 15l9-9 5 5-7 7H8l-3-3z"/><path d="M12 18h8"/></svg>
+              <span>Eraser</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-label">Shapes</div>
+          <div class="dock-grid">
+            <button type="button" class="tool-btn" data-tool="line" title="Straight Line">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+              <span>Line</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="arrow" title="Arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="18" y2="6"/><polyline points="10 6 18 6 18 14"/></svg>
+              <span>Arrow</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="rect" title="Rectangle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+              <span>Rect</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="circle" title="Circle / Ellipse">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="7.5" ry="6.5"/></svg>
+              <span>Circle</span>
+            </button>
+            <button type="button" class="tool-btn full" data-tool="fill" title="Fill Enclosed Area">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 12l6-6 7 7-6 6-7-7z"/><path d="M19 15s2 2.4 2 3.6a2 2 0 1 1-4 0C17 17.4 19 15 19 15z"/></svg>
+              <span>Fill Bucket</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dock-section">
+          <div class="dock-label">Text</div>
+          <div class="dock-grid">
+            <button type="button" class="tool-btn full" data-tool="text" title="Add Editable Text Box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6h14"/><path d="M12 6v13"/><path d="M9 19h6"/></svg>
+              <span>Text Box</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Canvas Column -->
+      <div class="stage-col">
+        <!-- Clear Canvas Actions Strip (Background Photo + Clipboard + Zoom) -->
+        <div class="card canvas-strip">
+          <div class="group">
+            <button type="button" id="btnImportImg" title="Place a photo onto the canvas so you can draw or write over it">Draw on Photo&hellip;</button>
+            <button type="button" id="btnPaste" title="Paste image from clipboard (Cmd/Ctrl+V)">Paste Image</button>
+            <button type="button" id="btnCopy" title="Copy flattened canvas (Cmd/Ctrl+C)">Copy</button>
+            <button type="button" class="quiet" id="btnClear" title="Clear all strokes and text">Clear</button>
+          </div>
+          <div class="group">
+            <span class="hint-chip">Pinch &middot; Space+drag</span>
+            <button type="button" id="btnZoomOut" title="Zoom Out">&minus;</button>
+            <button type="button" id="btnZoomReset" title="Reset Zoom to Fit">Fit</button>
+            <button type="button" id="btnZoomIn" title="Zoom In">+</button>
+          </div>
+        </div>
+
+        <!-- Contextual Text Box Strip -->
+        <div class="text-bar" id="textBar">
+          <span class="prop-label">Text</span>
+          <select id="textFont" title="Font Family" style="min-width:108px;">
+            <option value='-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'>Sans</option>
+            <option value='ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sans-serif'>Rounded</option>
+            <option value='Georgia, "Times New Roman", serif'>Serif</option>
+            <option value='"Courier New", ui-monospace, monospace'>Mono</option>
+            <option value='"Marker Felt", "Comic Sans MS", cursive'>Marker</option>
+            <option value='Impact, "Arial Black", sans-serif'>Display</option>
+            <option value='"Baskerville", "Palatino", serif'>Editorial</option>
+          </select>
+          <input type="range" id="textSize" min="14" max="110" value="36" title="Font Size" style="width:86px;accent-color:var(--accent);" />
+          <span class="size-num" id="textSizeVal" style="font-size:11px;min-width:34px;">36 px</span>
+          <button type="button" id="textBold" title="Bold">B</button>
+          <button type="button" id="textItalic" title="Italic"><em>I</em></button>
+          <input type="color" id="textColor" class="color-input" value="#111827" title="Text Color" />
+          <div class="seg-group" id="textAlignGroup" title="Text Alignment">
+            <button type="button" class="seg-btn active" data-align="left" title="Align Left">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="10" y2="8"/><line x1="2" y1="12" x2="12" y2="12"/></svg>
+            </button>
+            <button type="button" class="seg-btn" data-align="center" title="Align Center">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="4" y1="8" x2="12" y2="8"/><line x1="3" y1="12" x2="13" y2="12"/></svg>
+            </button>
+            <button type="button" class="seg-btn" data-align="right" title="Align Right">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="4" y1="12" x2="14" y2="12"/></svg>
+            </button>
+          </div>
+          <button type="button" id="textFlatten" title="Bake text onto canvas layer">Stamp</button>
+          <button type="button" id="textDelete" title="Delete text box">Delete</button>
+        </div>
+
+        <div class="card stage" id="stage">
+          <div class="zoom-box" id="zoomBox">
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="paint" width="800" height="800"></canvas>
+              <div id="textLayer"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Bottom Bar: Ink Color · Canvas Background · Aspect Ratio -->
+    <div class="card bottom">
+      <div class="prop-group" id="swatches">
+        <span class="prop-label">Ink</span>
+      </div>
+
+      <div class="prop-group" id="bgSwatches">
+        <span class="prop-label">Canvas BG</span>
+        <input type="color" id="bgPicker" class="color-input" value="#f8f4ec" title="Custom Background Color" />
+      </div>
+
+      <div class="prop-group">
+        <span class="prop-label">Shape</span>
+        <div class="seg-group" id="aspectGroup" title="Canvas Aspect Ratio">
+          <button type="button" class="seg-btn active" data-aspect="800x800">1:1</button>
+          <button type="button" class="seg-btn" data-aspect="720x900">4:5</button>
+          <button type="button" class="seg-btn" data-aspect="960x720">4:3</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    function showErr(msg) {
+      const b = document.getElementById("errBanner");
+      if (b) {
+        b.style.display = "block";
+        b.textContent = "Create a Seal error: " + msg;
+      }
+    }
+    window.addEventListener("error", (e) => showErr(e.message || String(e)));
+    window.addEventListener("unhandledrejection", (e) => showErr(String(e.reason || e)));
+
+    const INK_PALETTE = [
+      "#111827", "#f8fafc", "#ef4444", "#f97316",
+      "#eab308", "#22c55e", "#0ea5e9", "#0047ff",
+      "#8b5cf6", "#ec4899", "#8d5b3e", "#e4bf6a",
+    ];
+    const BG_PALETTE = ["#f8f4ec", "#ffffff", "#0f172a", "#0047ff", "#3f5e50", "#c85a3f"];
+
+    const stage = document.getElementById("stage");
+    const zoomBox = document.getElementById("zoomBox");
+    const canvasWrap = document.getElementById("canvasWrap");
+    const canvas = document.getElementById("paint");
+    const textLayer = document.getElementById("textLayer");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const sizeRange = document.getElementById("sizeRange");
+    const sizeDot = document.getElementById("sizeDot");
+    const sizeNum = document.getElementById("sizeNum");
+    const swatchesEl = document.getElementById("swatches");
+    const bgSwatchesEl = document.getElementById("bgSwatches");
+    const bgPicker = document.getElementById("bgPicker");
+    const aspectGroup = document.getElementById("aspectGroup");
+    const draftTitleInput = document.getElementById("draftTitle");
+    const toastEl = document.getElementById("toast");
+    const btnZoomReset = document.getElementById("btnZoomReset");
+
+    const textBar = document.getElementById("textBar");
+    const textFontSelect = document.getElementById("textFont");
+    const textSizeInput = document.getElementById("textSize");
+    const textSizeVal = document.getElementById("textSizeVal");
+    const textBoldBtn = document.getElementById("textBold");
+    const textItalicBtn = document.getElementById("textItalic");
+    const textColorInput = document.getElementById("textColor");
+    const textAlignGroup = document.getElementById("textAlignGroup");
+
+    function syncAspectButtons(key) {
+      if (!aspectGroup) return;
+      aspectGroup.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.aspect === key);
+      });
+    }
+    function syncAlignButtons(val) {
+      if (!textAlignGroup) return;
+      textAlignGroup.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.align === val);
+      });
+    }
+
+    let tool = "pen";
+    let color = "#111827";
+    let brushSize = 7;
+    let bgColor = "#f8f4ec";
+    let currentDraftId = null;
+    let drawing = false;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let shapeBase = null;
+    let selectedTextEl = null;
+    let zoom = 1.0;
+    let spaceDown = false;
+    let panning = false;
+
+    const history = [];
+    const redoStack = [];
+    const MAX_HIST = 30;
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function sendCmd(action, payload) {
+      const msg = payload !== undefined ? "studio:" + action + ":" + JSON.stringify(payload) : "studio:" + action;
+      if (typeof pycmd === "function") pycmd(msg);
+    }
+
+    function computeFitZoom() {
+      const availW = Math.max(200, stage.clientWidth - 64);
+      const availH = Math.max(200, stage.clientHeight - 64);
+      return Math.max(0.3, Math.min(1.0, Math.min(availW / canvas.width, availH / canvas.height)));
+    }
+
+    function applyZoom(nextZoom, anchorClientX, anchorClientY) {
+      const clamped = Math.max(0.3, Math.min(4.0, Math.round(nextZoom * 100) / 100));
+      const rect = stage.getBoundingClientRect();
+      const oldW = canvas.width * zoom;
+      const oldH = canvas.height * zoom;
+      const ax = anchorClientX !== undefined ? anchorClientX - rect.left + stage.scrollLeft : stage.scrollLeft + stage.clientWidth / 2;
+      const ay = anchorClientY !== undefined ? anchorClientY - rect.top + stage.scrollTop : stage.scrollTop + stage.clientHeight / 2;
+      const rx = oldW ? ax / (oldW + 56) : 0.5;
+      const ry = oldH ? ay / (oldH + 56) : 0.5;
+
+      zoom = clamped;
+      const dw = Math.round(canvas.width * zoom);
+      const dh = Math.round(canvas.height * zoom);
+      canvas.style.width = dw + "px";
+      canvas.style.height = dh + "px";
+      canvas.style.imageRendering = zoom >= 2.2 ? "pixelated" : "auto";
+      zoomBox.style.width = dw + "px";
+      zoomBox.style.height = dh + "px";
+      btnZoomReset.textContent = Math.round(zoom * 100) + "%";
+
+      if (anchorClientX !== undefined) {
+        const offX = anchorClientX - rect.left;
+        const offY = anchorClientY - rect.top;
+        stage.scrollLeft = Math.max(0, rx * (dw + 56) - offX);
+        stage.scrollTop = Math.max(0, ry * (dh + 56) - offY);
+      }
+    }
+
+    function setBg(hex) {
+      bgColor = hex;
+      canvasWrap.style.background = hex;
+      bgPicker.value = hex;
+      bgSwatchesEl.querySelectorAll(".bg-swatch").forEach((s) => {
+        s.classList.toggle("selected", s.dataset.bg.toLowerCase() === hex.toLowerCase());
+      });
+    }
+
+    window.__ankisealStudioInit = function (opts) {
+      if (!opts) return;
+      if (typeof opts.isDark === "boolean") {
+        document.body.classList.toggle("light", !opts.isDark);
+      }
+      if (opts.draft) {
+        loadDraftObject(opts.draft);
+      }
+      applyZoom(computeFitZoom());
+    };
+
+    window.__ankisealImportImage = function (dataUrl, label) {
+      if (!dataUrl) return;
+      const img = new Image();
+      img.onload = function () {
+        pushHistory();
+        const scale = Math.min(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight);
+        const w = img.naturalWidth * scale;
+        const h = img.naturalHeight * scale;
+        ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+        if (label) toast(label);
+      };
+      img.src = dataUrl;
+    };
+
+    window.__ankisealDraftSaved = function (entry) {
+      if (entry && entry.id) {
+        currentDraftId = entry.id;
+        toast("Draft saved to My Drafts");
+      }
+    };
+
+    function serializeTextBoxes() {
+      const list = [];
+      const w = canvasWrap.clientWidth || 1;
+      const h = canvasWrap.clientHeight || 1;
+      textLayer.querySelectorAll(".text-box-item").forEach((el) => {
+        list.push({
+          text: el.innerText.replace(/\r/g, ""),
+          leftPct: parseFloat(el.style.left || "0") / w,
+          topPct: parseFloat(el.style.top || "0") / h,
+          size: parseFloat(el.dataset.size || "36"),
+          bold: el.dataset.bold === "1",
+          italic: el.dataset.italic === "1",
+          color: el.dataset.color || "#111827",
+          align: el.dataset.align || "left",
+          font: el.dataset.font || textFontSelect.value,
+        });
+      });
+      return list;
+    }
+
+    function loadDraftObject(draft) {
+      currentDraftId = draft.id || null;
+      draftTitleInput.value = draft.title || "Untitled Seal";
+      const w = draft.width || 800;
+      const h = draft.height || 800;
+      canvas.width = w;
+      canvas.height = h;
+      const key = `${w}x${h}`;
+      syncAspectButtons(key);
+      setBg(draft.bgColor || "#f8f4ec");
+      textLayer.innerHTML = "";
+      selectTextBox(null);
+      applyZoom(computeFitZoom());
+
+      if (draft.layerUrl) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = draft.layerUrl;
+      }
+
+      if (Array.isArray(draft.textBoxes)) {
+        setTimeout(() => {
+          draft.textBoxes.forEach((tb) => {
+            const x = (tb.leftPct || 0.1) * (canvasWrap.clientWidth || 500);
+            const y = (tb.topPct || 0.1) * (canvasWrap.clientHeight || 500);
+            const el = createTextBox(x + 24, y + 18, false);
+            el.innerText = tb.text || "";
+            el.dataset.size = String(tb.size || 36);
+            el.dataset.bold = tb.bold ? "1" : "0";
+            el.dataset.italic = tb.italic ? "1" : "0";
+            el.dataset.color = tb.color || "#111827";
+            el.dataset.align = tb.align || "left";
+            el.dataset.font = tb.font || textFontSelect.value;
+            applyTextStyle(el);
+          });
+          selectTextBox(null);
+        }, 70);
+      }
+    }
+
+    function pushHistory() {
+      history.push(canvas.toDataURL("image/png"));
+      if (history.length > MAX_HIST) history.shift();
+      redoStack.length = 0;
+    }
+
+    function restoreDataUrl(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      };
+      img.src = dataUrl;
+    }
+
+    function updateSizeDot() {
+      const d = Math.max(3, Math.min(28, Math.round(brushSize * 0.44)));
+      sizeDot.style.width = d + "px";
+      sizeDot.style.height = d + "px";
+      sizeDot.style.background = tool === "eraser" ? "var(--muted)" : color;
+      sizeNum.textContent = brushSize + " px";
+      document.querySelectorAll(".size-dot-btn").forEach((b) => {
+        b.classList.toggle("active", parseInt(b.dataset.s, 10) === brushSize);
+      });
+    }
+
+    function buildFlattenedDataUrl(maxDim) {
+      const targetMax = maxDim || Math.max(canvas.width, canvas.height);
+      const scaleOut = Math.min(1, targetMax / Math.max(canvas.width, canvas.height));
+      const out = document.createElement("canvas");
+      out.width = Math.max(64, Math.round(canvas.width * scaleOut));
+      out.height = Math.max(64, Math.round(canvas.height * scaleOut));
+      const octx = out.getContext("2d");
+
+      octx.fillStyle = bgColor;
+      octx.fillRect(0, 0, out.width, out.height);
+      octx.drawImage(canvas, 0, 0, out.width, out.height);
+
+      const rect = canvas.getBoundingClientRect();
+      const sx = out.width / (rect.width || canvas.width);
+      const sy = out.height / (rect.height || canvas.height);
+
+      textLayer.querySelectorAll(".text-box-item").forEach((el) => {
+        const text = el.innerText.replace(/\r/g, "");
+        if (!text.trim()) return;
+        const left = parseFloat(el.style.left || "0") * sx;
+        const top = parseFloat(el.style.top || "0") * sy;
+        const fs = parseFloat(el.dataset.size || "36") * sx;
+        const bold = el.dataset.bold === "1" ? "700" : "500";
+        const italic = el.dataset.italic === "1" ? "italic " : "";
+        const align = el.dataset.align || "left";
+        const font = el.dataset.font || '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+        octx.save();
+        octx.fillStyle = el.dataset.color || "#111827";
+        octx.font = `${italic}${bold} ${fs}px ${font}`;
+        octx.textBaseline = "top";
+        octx.textAlign = align;
+        const boxW = el.getBoundingClientRect().width * sx;
+        const x = align === "center" ? left + boxW / 2 : align === "right" ? left + boxW : left + 4 * sx;
+        text.split("\n").forEach((ln, i) => {
+          octx.fillText(ln, x, top + 3 * sy + i * fs * 1.18);
+        });
+        octx.restore();
+      });
+
+      return out.toDataURL("image/png");
+    }
+
+    // Ink Swatches
+    INK_PALETTE.forEach((hex) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (hex === color ? " selected" : "");
+      b.style.background = hex;
+      b.title = hex;
+      b.addEventListener("click", () => {
+        color = hex;
+        inkPicker.value = hex;
+        swatchesEl.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("selected", s === b));
+        updateSizeDot();
+      });
+      swatchesEl.appendChild(b);
+    });
+    const inkPicker = document.createElement("input");
+    inkPicker.type = "color";
+    inkPicker.className = "color-input";
+    inkPicker.value = color;
+    inkPicker.title = "Custom Ink Color";
+    inkPicker.addEventListener("input", () => {
+      color = inkPicker.value;
+      swatchesEl.querySelectorAll(".swatch").forEach((s) => s.classList.remove("selected"));
+      updateSizeDot();
+    });
+    swatchesEl.appendChild(inkPicker);
+
+    // BG Swatches
+    BG_PALETTE.forEach((hex) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "bg-swatch" + (hex === bgColor ? " selected" : "");
+      b.dataset.bg = hex;
+      b.style.background = hex;
+      b.title = "Canvas background " + hex;
+      b.addEventListener("click", () => setBg(hex));
+      bgSwatchesEl.insertBefore(b, bgPicker);
+    });
+    bgPicker.addEventListener("input", () => setBg(bgPicker.value));
+
+    // Tools
+    document.querySelectorAll(".tool-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tool = btn.dataset.tool;
+        document.querySelectorAll(".tool-btn").forEach((t) => t.classList.toggle("active", t === btn));
+        if (tool !== "text") selectTextBox(null);
+        updateSizeDot();
+      });
+    });
+
+    sizeRange.addEventListener("input", () => {
+      brushSize = parseInt(sizeRange.value, 10);
+      updateSizeDot();
+    });
+    document.querySelectorAll(".size-dot-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        brushSize = parseInt(btn.dataset.s, 10);
+        sizeRange.value = brushSize;
+        updateSizeDot();
+      });
+    });
+
+    if (aspectGroup) {
+      aspectGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [w, h] = btn.dataset.aspect.split("x").map(Number);
+          syncAspectButtons(btn.dataset.aspect);
+          const snap = canvas.toDataURL("image/png");
+          canvas.width = w;
+          canvas.height = h;
+          ctx.clearRect(0, 0, w, h);
+          applyZoom(computeFitZoom());
+          const img = new Image();
+          img.onload = () => {
+            const sc = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+            ctx.drawImage(
+              img,
+              (w - img.naturalWidth * sc) / 2,
+              (h - img.naturalHeight * sc) / 2,
+              img.naturalWidth * sc,
+              img.naturalHeight * sc
+            );
+            pushHistory();
+          };
+          img.src = snap;
+        });
+      });
+    }
+
+    // Zoom Controls & Trackpad Pinch-to-Zoom
+    stage.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const factor = Math.exp(-e.deltaY * 0.008);
+          applyZoom(zoom * factor, e.clientX, e.clientY);
+        }
+      },
+      { passive: false }
+    );
+    let gestureStartZoom = 1.0;
+    stage.addEventListener("gesturestart", (e) => { e.preventDefault(); gestureStartZoom = zoom; });
+    stage.addEventListener("gesturechange", (e) => { e.preventDefault(); applyZoom(gestureStartZoom * e.scale); });
+
+    document.getElementById("btnZoomOut").addEventListener("click", () => applyZoom(zoom - 0.2));
+    document.getElementById("btnZoomIn").addEventListener("click", () => applyZoom(zoom + 0.2));
+    btnZoomReset.addEventListener("click", () => applyZoom(computeFitZoom()));
+
+    // Space + drag panning when zoomed in
+    stage.addEventListener("pointerdown", (e) => {
+      if (!spaceDown) return;
+      e.preventDefault();
+      e.stopPropagation();
+      panning = true;
+      stage.classList.add("panning");
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const sl = stage.scrollLeft;
+      const st = stage.scrollTop;
+      function onMove(ev) {
+        stage.scrollLeft = sl - (ev.clientX - sx);
+        stage.scrollTop = st - (ev.clientY - sy);
+      }
+      function onUp() {
+        panning = false;
+        stage.classList.remove("panning");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      }
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    }, true);
+
+    window.addEventListener("resize", () => {
+      if (zoom <= computeFitZoom() + 0.02) applyZoom(computeFitZoom());
+    });
+
+    // Editable Text Boxes
+    function selectTextBox(el) {
+      selectedTextEl = el;
+      textLayer.querySelectorAll(".text-box-item").forEach((node) => {
+        node.classList.toggle("selected", node === el);
+        if (node !== el) node.classList.remove("editing");
+      });
+      if (!el) { textBar.classList.remove("visible"); return; }
+      textBar.classList.add("visible");
+      textFontSelect.value = el.dataset.font || textFontSelect.value;
+      textSizeInput.value = el.dataset.size || "36";
+      textSizeVal.textContent = textSizeInput.value + " px";
+      textBoldBtn.classList.toggle("active", el.dataset.bold === "1");
+      textItalicBtn.classList.toggle("active", el.dataset.italic === "1");
+      textColorInput.value = el.dataset.color || color;
+      syncAlignButtons(el.dataset.align || "left");
+    }
+
+    function applyTextStyle(el) {
+      el.style.fontFamily = el.dataset.font || '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+      el.style.fontSize = (el.dataset.size || "36") + "px";
+      el.style.fontWeight = el.dataset.bold === "1" ? "700" : "500";
+      el.style.fontStyle = el.dataset.italic === "1" ? "italic" : "normal";
+      el.style.color = el.dataset.color || "#111827";
+      el.style.textAlign = el.dataset.align || "left";
+    }
+
+    function createTextBox(dispX, dispY, focusNow) {
+      const el = document.createElement("div");
+      el.className = "text-box-item" + (focusNow ? " editing selected" : "");
+      el.contentEditable = "true";
+      el.innerText = "Text";
+      el.style.left = Math.max(8, dispX - 24) + "px";
+      el.style.top = Math.max(8, dispY - 18) + "px";
+      el.dataset.size = String(Math.max(18, Math.min(54, brushSize * 3)));
+      el.dataset.bold = "1";
+      el.dataset.italic = "0";
+      el.dataset.color = color;
+      el.dataset.align = "left";
+      el.dataset.font = textFontSelect.value;
+      applyTextStyle(el);
+
+      el.addEventListener("dblclick", (e) => {
+        e.stopPropagation();
+        el.classList.add("editing");
+        el.focus();
+      });
+      el.addEventListener("pointerdown", (e) => {
+        if (spaceDown) return;
+        selectTextBox(el);
+        if (el.classList.contains("editing")) return;
+        e.stopPropagation();
+        const startPX = e.clientX;
+        const startPY = e.clientY;
+        const origL = parseFloat(el.style.left || "0");
+        const origT = parseFloat(el.style.top || "0");
+        function onMove(ev) {
+          el.style.left = Math.max(0, origL + (ev.clientX - startPX)) + "px";
+          el.style.top = Math.max(0, origT + (ev.clientY - startPY)) + "px";
+        }
+        function onUp() {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+        }
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+      el.addEventListener("blur", () => el.classList.remove("editing"));
+      textLayer.appendChild(el);
+      if (focusNow) {
+        selectTextBox(el);
+        setTimeout(() => {
+          el.focus();
+          const sel = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }, 15);
+      }
+      return el;
+    }
+
+    textFontSelect.addEventListener("change", () => { if (selectedTextEl) { selectedTextEl.dataset.font = textFontSelect.value; applyTextStyle(selectedTextEl); } });
+    textSizeInput.addEventListener("input", () => {
+      textSizeVal.textContent = textSizeInput.value + " px";
+      if (selectedTextEl) { selectedTextEl.dataset.size = textSizeInput.value; applyTextStyle(selectedTextEl); }
+    });
+    textBoldBtn.addEventListener("click", () => {
+      if (!selectedTextEl) return;
+      selectedTextEl.dataset.bold = selectedTextEl.dataset.bold === "1" ? "0" : "1";
+      textBoldBtn.classList.toggle("active", selectedTextEl.dataset.bold === "1");
+      applyTextStyle(selectedTextEl);
+    });
+    textItalicBtn.addEventListener("click", () => {
+      if (!selectedTextEl) return;
+      selectedTextEl.dataset.italic = selectedTextEl.dataset.italic === "1" ? "0" : "1";
+      textItalicBtn.classList.toggle("active", selectedTextEl.dataset.italic === "1");
+      applyTextStyle(selectedTextEl);
+    });
+    textColorInput.addEventListener("input", () => { if (selectedTextEl) { selectedTextEl.dataset.color = textColorInput.value; applyTextStyle(selectedTextEl); } });
+    if (textAlignGroup) {
+      textAlignGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!selectedTextEl) return;
+          selectedTextEl.dataset.align = btn.dataset.align;
+          syncAlignButtons(btn.dataset.align);
+          applyTextStyle(selectedTextEl);
+        });
+      });
+    }
+    document.getElementById("textDelete").addEventListener("click", () => { if (selectedTextEl) { selectedTextEl.remove(); selectTextBox(null); } });
+    document.getElementById("textFlatten").addEventListener("click", () => {
+      if (!selectedTextEl) return;
+      pushHistory();
+      const el = selectedTextEl;
+      const rect = canvas.getBoundingClientRect();
+      const sx = canvas.width / (rect.width || canvas.width);
+      const sy = canvas.height / (rect.height || canvas.height);
+      const left = parseFloat(el.style.left || "0") * sx;
+      const top = parseFloat(el.style.top || "0") * sy;
+      const fs = parseFloat(el.dataset.size || "36") * sx;
+      const bold = el.dataset.bold === "1" ? "700" : "500";
+      const italic = el.dataset.italic === "1" ? "italic " : "";
+      const align = el.dataset.align || "left";
+      const font = el.dataset.font || '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+      ctx.save();
+      ctx.fillStyle = el.dataset.color || "#111827";
+      ctx.font = `${italic}${bold} ${fs}px ${font}`;
+      ctx.textBaseline = "top";
+      ctx.textAlign = align;
+      const boxW = el.getBoundingClientRect().width * sx;
+      const x = align === "center" ? left + boxW / 2 : align === "right" ? left + boxW : left + 4 * sx;
+      el.innerText.replace(/\r/g, "").split("\n").forEach((ln, i) => ctx.fillText(ln, x, top + 3 * sy + i * fs * 1.18));
+      ctx.restore();
+      el.remove();
+      selectTextBox(null);
+      toast("Text stamped onto canvas");
+    });
+
+    function canvasPoint(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * canvas.width,
+        y: ((e.clientY - r.top) / r.height) * canvas.height,
+        dispX: e.clientX - r.left,
+        dispY: e.clientY - r.top,
+      };
+    }
+
+    function hexToRgba(hex) {
+      const h = hex.replace("#", "");
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 255];
+    }
+
+    function floodFill(sx, sy, fillHex) {
+      const x0 = Math.max(0, Math.min(canvas.width - 1, Math.floor(sx)));
+      const y0 = Math.max(0, Math.min(canvas.height - 1, Math.floor(sy)));
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = img.data;
+      const w = canvas.width;
+      const h = canvas.height;
+      const i0 = (y0 * w + x0) * 4;
+      const tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2], ta = d[i0 + 3];
+      const [fr, fg, fb, fa] = hexToRgba(fillHex);
+      if (tr === fr && tg === fg && tb === fb && ta === fa) return;
+
+      const tol = 32;
+      const match = (idx) =>
+        Math.abs(d[idx] - tr) <= tol &&
+        Math.abs(d[idx + 1] - tg) <= tol &&
+        Math.abs(d[idx + 2] - tb) <= tol &&
+        Math.abs(d[idx + 3] - ta) <= tol;
+
+      const stack = [[x0, y0]];
+      const visited = new Uint8Array(w * h);
+      while (stack.length) {
+        const [x, y] = stack.pop();
+        if (x < 0 || x >= w || y < 0 || y >= h) continue;
+        const p = y * w + x;
+        if (visited[p]) continue;
+        const idx = p * 4;
+        if (!match(idx)) continue;
+        visited[p] = 1;
+        d[idx] = fr; d[idx + 1] = fg; d[idx + 2] = fb; d[idx + 3] = fa;
+        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function drawArrow(x1, y1, x2, y2) {
+      const head = Math.max(14, brushSize * 2.8);
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.5), y2 - head * Math.sin(ang - 0.5));
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.5), y2 - head * Math.sin(ang + 0.5));
+      ctx.stroke();
+    }
+
+    function paintSpray(x, y) {
+      ctx.save();
+      ctx.fillStyle = color;
+      const rad = Math.max(8, brushSize * 1.4);
+      const dots = Math.round(brushSize * 1.6 + 8);
+      for (let i = 0; i < dots; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * rad;
+        ctx.globalAlpha = 0.25 + Math.random() * 0.4;
+        ctx.fillRect(x + Math.cos(a) * r, y + Math.sin(a) * r, 2, 2);
+      }
+      ctx.restore();
+    }
+
+    function applyStrokeStyle(x1, y1, x2, y2) {
+      ctx.save();
+      ctx.lineCap = tool === "marker" ? "square" : "round";
+      ctx.lineJoin = "round";
+      if (tool === "eraser") {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineWidth = brushSize * 1.5;
+        ctx.strokeStyle = "rgba(0,0,0,1)";
+      } else if (tool === "highlighter") {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.30;
+        ctx.lineWidth = brushSize * 2.5;
+      } else if (tool === "marker") {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = brushSize * 1.65;
+      } else if (tool === "brush") {
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = Math.max(1, brushSize * 0.22);
+        ctx.lineWidth = brushSize * 1.15;
+      } else {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = brushSize;
+      }
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.restore();
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (spaceDown || panning) return;
+      const pt = canvasPoint(e);
+      if (tool === "text") { createTextBox(pt.dispX, pt.dispY, true); return; }
+      selectTextBox(null);
+      if (tool === "fill") { pushHistory(); floodFill(pt.x, pt.y, color); return; }
+      drawing = true;
+      startX = lastX = pt.x;
+      startY = lastY = pt.y;
+      pushHistory();
+      canvas.setPointerCapture(e.pointerId);
+      if (tool === "line" || tool === "arrow" || tool === "rect" || tool === "circle") {
+        shapeBase = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      } else if (tool === "spray") {
+        paintSpray(pt.x, pt.y);
+      } else {
+        applyStrokeStyle(pt.x, pt.y, pt.x + 0.1, pt.y + 0.1);
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing || spaceDown) return;
+      const pt = canvasPoint(e);
+      if (shapeBase) {
+        ctx.putImageData(shapeBase, 0, 0);
+        ctx.save();
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = color; ctx.lineWidth = brushSize;
+        if (tool === "line") {
+          ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+        } else if (tool === "arrow") {
+          drawArrow(startX, startY, pt.x, pt.y);
+        } else if (tool === "rect") {
+          ctx.strokeRect(startX, startY, pt.x - startX, pt.y - startY);
+        } else if (tool === "circle") {
+          const rx = (pt.x - startX) / 2;
+          const ry = (pt.y - startY) / 2;
+          ctx.beginPath();
+          ctx.ellipse(startX + rx, startY + ry, Math.abs(rx), Math.abs(ry), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        return;
+      }
+      if (tool === "spray") paintSpray(pt.x, pt.y);
+      else applyStrokeStyle(lastX, lastY, pt.x, pt.y);
+      lastX = pt.x;
+      lastY = pt.y;
+    });
+
+    function endStroke() { drawing = false; shapeBase = null; }
+    canvas.addEventListener("pointerup", endStroke);
+    canvas.addEventListener("pointercancel", endStroke);
+
+    function doUndo() {
+      if (!history.length) return;
+      redoStack.push(canvas.toDataURL("image/png"));
+      restoreDataUrl(history.pop());
+    }
+    function doRedo() {
+      if (!redoStack.length) return;
+      history.push(canvas.toDataURL("image/png"));
+      restoreDataUrl(redoStack.pop());
+    }
+    document.getElementById("btnUndo").addEventListener("click", doUndo);
+    document.getElementById("btnRedo").addEventListener("click", doRedo);
+    document.getElementById("btnClear").addEventListener("click", () => {
+      pushHistory();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      textLayer.innerHTML = "";
+      selectTextBox(null);
+    });
+
+    window.addEventListener("paste", (e) => {
+      if (document.activeElement && (document.activeElement.isContentEditable || document.activeElement === draftTitleInput)) return;
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          if (blob) {
+            const reader = new FileReader();
+            reader.onload = () => window.__ankisealImportImage(reader.result, "Pasted image");
+            reader.readAsDataURL(blob);
+            e.preventDefault();
+            return;
+          }
+        }
+      }
+      sendCmd("paste_clipboard");
+    });
+
+    document.getElementById("btnPaste").addEventListener("click", () => sendCmd("paste_clipboard"));
+    document.getElementById("btnCopy").addEventListener("click", () => {
+      sendCmd("copy_clipboard", { dataUrl: buildFlattenedDataUrl() });
+      toast("Copied to clipboard");
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement && (document.activeElement.isContentEditable || document.activeElement.tagName === "INPUT")) return;
+      if (e.code === "Space" && !spaceDown) {
+        spaceDown = true;
+        stage.classList.add("space-ready");
+        e.preventDefault();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) doRedo(); else doUndo();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c") {
+        sendCmd("copy_clipboard", { dataUrl: buildFlattenedDataUrl() });
+        toast("Copied to clipboard");
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "Space") {
+        spaceDown = false;
+        stage.classList.remove("space-ready");
+      }
+    });
+
+    document.getElementById("btnImportImg").addEventListener("click", () => sendCmd("import_image"));
+    document.getElementById("btnOpenDrafts").addEventListener("click", () => sendCmd("open_drafts"));
+    document.getElementById("btnSaveDraft").addEventListener("click", () => {
+      sendCmd("save_draft", {
+        id: currentDraftId,
+        title: draftTitleInput.value.trim() || "Untitled Seal",
+        bgColor,
+        width: canvas.width,
+        height: canvas.height,
+        layerUrl: canvas.toDataURL("image/png"),
+        thumbUrl: buildFlattenedDataUrl(360),
+        textBoxes: serializeTextBoxes(),
+      });
+    });
+    document.getElementById("btnSavePng").addEventListener("click", () => {
+      sendCmd("save_png", { dataUrl: buildFlattenedDataUrl() });
+    });
+    document.getElementById("btnUseChallenge").addEventListener("click", () => {
+      sendCmd("use_in_challenge", { dataUrl: buildFlattenedDataUrl() });
+    });
+
+    setBg(bgColor);
+    updateSizeDot();
+    setTimeout(() => applyZoom(computeFitZoom()), 0);
+  })();
+  </script>
+</body>
+</html>

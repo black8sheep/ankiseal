@@ -1,0 +1,7 @@
+name = "ankiseal-share"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "SEALS"
+id = "b795b837ca494bbfbe0ddd30a3524a20"

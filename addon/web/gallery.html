@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AnkiSeal Gallery</title>
+<style>
+  :root {
+    --bar-bg: rgba(20, 18, 16, 0.86);
+    --bar-border: rgba(255, 255, 255, 0.10);
+    --text: #f0ebe2;
+    --muted: #b0a799;
+    --gold: #e4bf6a;
+    --danger: #e2786a;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    background: #171513;
+  }
+
+  /* Wall themes */
+  .wall {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    cursor: grab;
+    background-color: #171513;
+  }
+  .wall.panning {
+    cursor: grabbing;
+  }
+
+  .wall-surface {
+    position: relative;
+    min-width: 100%;
+    min-height: 100%;
+    width: 2400px;
+    height: 1600px;
+    background: transparent;
+  }
+
+  .wall[data-wall="modern_gallery"] { --text: #252320; --muted: #656058; }
+  .wall[data-wall="linen"] { --text: #2e2922; --muted: #6c6254; }
+  .wall[data-wall="wood"] { --text: #f7eedf; --muted: #decbb0; }
+  .wall[data-wall="glass"] { --text: #1b2833; --muted: #465d6f; }
+  .wall[data-wall="marble"] { --text: #27292b; --muted: #62666b; }
+  .wall[data-wall="botanical"] { --text: #f6f8f5; --muted: #d7e2d9; }
+  .wall[data-wall="cork"] { --text: #2a1d11; --muted: #4b3420; }
+  .wall[data-wall="custom"] { --text: #f5f0e6; --muted: #ddd4c6; }
+  .wall[data-wall="botanical"] .plaque {
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.72), 0 0 2px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Infinite seamless photographic gallery walls (synced with zoom & scroll in JS) */
+  .wall[data-wall="charcoal"] {
+    background-color: #262626;
+    background-image: url("__TEX_BASE__/charcoal_wall.jpg");
+    background-repeat: repeat;
+    background-size: 640px 640px;
+  }
+
+  .wall[data-wall="modern_gallery"] {
+    background-color: #f0eee9;
+    background-image: url("__TEX_BASE__/modern_white_wall.jpg");
+    background-repeat: repeat;
+    background-size: 640px 640px;
+  }
+
+  .wall[data-wall="linen"] {
+    background-color: #e6dccb;
+    background-image: url("__TEX_BASE__/linen_wall.jpg");
+    background-repeat: repeat;
+    background-size: 512px 512px;
+  }
+
+  /* Realistic seamless repeating walnut grain paneled wall (960x546 tile synced to zoom & scroll) */
+  .wall[data-wall="wood"] {
+    background-color: #3d2515;
+    background-image: url("__TEX_BASE__/walnut_wall.jpg");
+    background-repeat: repeat;
+    background-size: 960px 546px;
+  }
+
+  .wall[data-wall="glass"] {
+    background-color: #c8d6df;
+    background-image: url("__TEX_BASE__/glass_wall.jpg");
+    background-repeat: repeat;
+    background-size: 640px 480px;
+  }
+
+  .wall[data-wall="marble"] {
+    background-color: #ecebe8;
+    background-image: url("__TEX_BASE__/marble_wall.jpg");
+    background-repeat: repeat;
+    background-size: 640px 640px;
+  }
+
+  .wall[data-wall="botanical"] {
+    background-color: #4f6257;
+    background-image: url("__TEX_BASE__/nature_wall.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .wall[data-wall="sage"] {
+    background-color: #4a594c;
+    background-image: url("__TEX_BASE__/sage_wall.jpg");
+    background-repeat: repeat;
+    background-size: 640px 640px;
+  }
+
+  .wall[data-wall="terracotta"] {
+    background-color: #884f3c;
+    background-image: url("__TEX_BASE__/terracotta_wall.jpg");
+    background-repeat: repeat;
+    background-size: 640px 640px;
+  }
+
+  .wall[data-wall="cork"] {
+    background-color: #b48657;
+    background-image: url("__TEX_BASE__/cork_wall.jpg");
+    background-repeat: repeat;
+    background-size: 512px 512px;
+  }
+
+  .wall[data-wall="custom"] {
+    background-color: #1c1916;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .spotlight-layer {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background:
+      radial-gradient(ellipse 46% 52% at 28% -8%, rgba(255, 242, 210, 0.22) 0%, transparent 72%),
+      radial-gradient(ellipse 46% 52% at 72% -8%, rgba(255, 242, 210, 0.18) 0%, transparent 72%);
+  }
+  .wall[data-spotlight="true"] .spotlight-layer { opacity: 1; }
+
+  .grid-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .wall[data-wall="linen"] .grid-overlay,
+  .wall[data-wall="cork"] .grid-overlay {
+    background-image:
+      linear-gradient(to right, rgba(50,40,25,0.10) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(50,40,25,0.10) 1px, transparent 1px);
+  }
+  .wall[data-snap="true"] .grid-overlay { opacity: 1; }
+
+  /* Floating Top Toolbar — 3 calm zones with clean popovers */
+  .topbar {
+    position: fixed;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    z-index: 9000;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: var(--bar-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--bar-border);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    color: #f0ebe2;
+  }
+
+  .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .brand {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-right: 6px;
+    color: #f5ecdc;
+    white-space: nowrap;
+  }
+
+  .btn-accent {
+    background: rgba(245, 158, 11, 0.90) !important;
+    border-color: rgba(251, 191, 36, 0.95) !important;
+    color: #1f1300 !important;
+    font-weight: 600 !important;
+  }
+  .btn-accent:hover {
+    background: #fbbf24 !important;
+    border-color: #fde68a !important;
+  }
+
+  .zoom-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .zoom-pill button {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 4px 9px;
+    min-height: 27px;
+  }
+  .zoom-pill button:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  #btnZoomReset {
+    min-width: 48px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    border-left: 1px solid rgba(255, 255, 255, 0.10);
+    border-right: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  .btn-center {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .menu-wrap {
+    position: relative;
+  }
+  .menu-pop {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 190px;
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(22, 20, 18, 0.97);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    z-index: 9500;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .menu-pop.right {
+    left: auto;
+    right: 0;
+  }
+  .menu-pop.up {
+    top: auto;
+    bottom: calc(100% + 8px);
+  }
+  .menu-pop.open {
+    display: flex;
+  }
+  .menu-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9e9689;
+    padding: 2px 4px 1px;
+  }
+  .menu-item {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid transparent;
+  }
+  .menu-item:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .menu-row {
+    display: flex;
+    gap: 6px;
+  }
+  .menu-row button {
+    flex: 1;
+  }
+  .menu-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.10);
+    margin: 3px 0;
+  }
+  .caret {
+    font-size: 9px;
+    opacity: 0.72;
+    margin-left: 3px;
+  }
+
+  .sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 0 3px;
+  }
+
+  button, select {
+    font: inherit;
+    font-size: 11.5px;
+    line-height: 1.28;
+    color: #f0ebe2;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    padding: 5px 10px;
+    min-height: 29px;
+    cursor: pointer;
+    color-scheme: dark;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  select {
+    padding-right: 24px;
+    min-width: 148px;
+  }
+  select option, select optgroup {
+    background: #1e1d1b;
+    color: #f3ede2;
+    padding: 4px 10px;
+  }
+  select optgroup {
+    color: #9e9689;
+    font-weight: 700;
+  }
+
+  button:hover, select:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+
+  button.active {
+    background: rgba(228, 191, 106, 0.24);
+    border-color: rgba(228, 191, 106, 0.65);
+    color: #fae3a8;
+  }
+
+  button.danger:hover {
+    background: rgba(226, 120, 106, 0.22);
+    border-color: rgba(226, 120, 106, 0.6);
+    color: #ffd1cb;
+  }
+
+  .swatch {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    position: relative;
+  }
+  .swatch.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(228, 191, 106, 0.35);
+  }
+  .swatch[data-w="charcoal"] { background: #26221e; }
+  .swatch[data-w="linen"] { background: #efe7d8; }
+  .swatch[data-w="sage"] { background: #4a574a; }
+  .swatch[data-w="midnight"] { background: #222c40; }
+  .swatch[data-w="terracotta"] { background: #7b4735; }
+  .swatch[data-w="cork"] { background: #b58858; }
+
+  /* Art Pieces */
+  .piece {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: center center;
+    cursor: grab;
+    transition: box-shadow 0.18s ease;
+    will-change: transform, left, top;
+  }
+  .piece.dragging {
+    cursor: grabbing;
+    z-index: 8000 !important;
+  }
+
+  .pin {
+    display: none;
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f59c8f, #b53d2e 70%, #691b12);
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.45);
+    z-index: 4;
+  }
+  .wall[data-wall="cork"] .pin { display: block; }
+
+  .frame-box {
+    position: relative;
+    display: inline-block;
+    width: fit-content;
+    line-height: 0;
+    border-radius: 4px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    transition: box-shadow 0.2s ease, outline-color 0.15s ease;
+  }
+  .piece.dragging .frame-box {
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.62);
+  }
+  .piece.selected .frame-box {
+    outline: 2px solid var(--gold);
+    outline-offset: 4px;
+  }
+
+  /* Frame Styles — Modern to Antique (even padding on all 4 edges, varied thickness) */
+  .frame-minimal {
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  }
+  .frame-chrome {
+    padding: 9px;
+    background: linear-gradient(135deg, #f3f4f6 0%, #9ca3af 28%, #e5e7eb 52%, #6b7280 80%, #d1d5db 100%);
+    border: 1px solid #4b5563;
+    box-shadow: inset 0 0 0 2px #f8fafc, 0 18px 40px rgba(0, 0, 0, 0.42);
+  }
+  .frame-black {
+    padding: 10px;
+    background: #171717;
+    border: 2px solid #303030;
+    box-shadow: inset 0 0 0 3px #f3f1ec, 0 20px 44px rgba(0, 0, 0, 0.52);
+  }
+  .frame-oak {
+    padding: 13px;
+    background: url("__TEX_BASE__/oak_grain.jpg") center / cover no-repeat;
+    border: 2px solid #9c7952;
+    box-shadow: inset 0 0 0 3px #f7f3eb, 0 18px 40px rgba(0, 0, 0, 0.42);
+  }
+  .frame-walnut {
+    padding: 15px;
+    background: url("__TEX_BASE__/walnut_grain.jpg") center / cover no-repeat;
+    border: 2px solid #2b180c;
+    box-shadow: inset 0 0 0 3px #f0e8da, 0 20px 44px rgba(0, 0, 0, 0.52);
+  }
+  .frame-cream {
+    padding: 16px;
+    background: #f3ede2;
+    border: 1px solid rgba(110, 96, 76, 0.28);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.40);
+  }
+  .frame-brass {
+    padding: 15px;
+    background: linear-gradient(135deg, #8b6f3d 0%, #c9ad6a 32%, #7d6232 62%, #b79651 100%);
+    border: 2px solid #4e3b1b;
+    box-shadow: inset 0 0 0 2px #3b2d14, inset 0 0 0 5px #ede5d5, 0 20px 44px rgba(0, 0, 0, 0.50);
+  }
+  .frame-shadowbox {
+    padding: 20px;
+    background: #ffffff;
+    border: 2px solid #e5e7eb;
+    box-shadow: inset 0 2px 12px rgba(15, 23, 42, 0.14), 0 20px 44px rgba(0, 0, 0, 0.36);
+  }
+  .frame-gold {
+    padding: 18px;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(255, 245, 200, 0.45), transparent 45%),
+      linear-gradient(135deg, #9a6e1c 0%, #f3d680 24%, #b9892a 48%, #f8e2a0 72%, #7e5714 100%);
+    border: 3px solid #6b4910;
+    box-shadow: inset 0 0 0 2px #52360a, inset 0 0 0 4px #e6c366, inset 0 0 0 7px #f6f0e3, 0 22px 48px rgba(0, 0, 0, 0.55);
+  }
+  .frame-mahogany {
+    padding: 19px;
+    background: url("__TEX_BASE__/mahogany_grain.jpg") center / cover no-repeat;
+    border: 3px solid #2b0f0c;
+    box-shadow: inset 0 0 0 2px #d8b25a, inset 0 0 0 4px #3c1513, inset 0 0 0 7px #f1e9dc, 0 22px 48px rgba(0, 0, 0, 0.55);
+  }
+
+  .frame-box canvas {
+    display: block;
+    width: 240px;
+    height: auto;
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .active-star {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #231f19;
+    border: 1.5px solid var(--gold);
+    color: var(--gold);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    z-index: 5;
+  }
+
+  .resize-handle {
+    display: none;
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 2px solid #1c1915;
+    cursor: nwse-resize;
+    z-index: 6;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .piece.selected .resize-handle { display: block; }
+
+  .plaque {
+    margin-top: 8px;
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    width: 268px;
+    max-width: 268px;
+    pointer-events: none;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.28);
+  }
+  .wall[data-wall="linen"] .plaque,
+  .wall[data-wall="modern_gallery"] .plaque,
+  .wall[data-wall="glass"] .plaque,
+  .wall[data-wall="marble"] .plaque,
+  .wall[data-wall="cork"] .plaque {
+    text-shadow: none;
+  }
+  .plaque .deck {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+    opacity: 0.9;
+  }
+  .plaque .pct {
+    display: block;
+    margin-top: 3px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .plaque .secret {
+    display: block;
+    margin-top: 4px;
+    font-size: 16.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  /* Bottom Inspector Dock — slim single-row floating bar */
+  .dock {
+    position: fixed;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9000;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: var(--bar-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--bar-border);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    color: #f0ebe2;
+    max-width: calc(100vw - 24px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .dock button, .dock select {
+    min-height: 26px;
+    padding: 3px 9px;
+    font-size: 11px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .dock select {
+    min-width: 136px;
+    padding-right: 22px;
+  }
+  .dock.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(12px);
+  }
+
+  .dock-title {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #f3dfaa;
+    margin-right: 2px;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .empty {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    opacity: 0.85;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .empty p { margin: 0; }
+  .empty .actions { pointer-events: auto; display: flex; gap: 8px; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="wall" id="wall" data-wall="charcoal" data-spotlight="true" data-snap="false">
+    <div class="spotlight-layer"></div>
+    <div class="wall-surface" id="surface">
+      <div class="grid-overlay"></div>
+    </div>
+  </div>
+  <div id="errBanner" style="display:none;position:fixed;top:64px;left:16px;right:16px;z-index:9999;background:#5a1f1a;color:#ffd9d4;padding:10px 14px;border-radius:8px;font-size:12px;border:1px solid #d96b5c;white-space:pre-wrap;"></div>
+
+  <div class="topbar">
+    <div class="bar-group">
+      <img src="__TEX_BASE__/../assets/ankiseal_logo_dark.png" alt="AnkiSeal" style="width:22px;height:22px;display:block;flex-shrink:0;" />
+      <span class="brand">AnkiSeal Gallery</span>
+      <button type="button" id="btnCreate" class="btn-accent">+ Create</button>
+      <div class="menu-wrap">
+        <button type="button" id="btnImportMenu" aria-expanded="false">Import<span class="caret">&#9662;</span></button>
+        <div class="menu-pop" id="importMenu">
+          <button type="button" id="btnImport" class="menu-item">Import File&hellip;</button>
+          <button type="button" id="btnImportLink" class="menu-item">Import from Link&hellip;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <button type="button" id="btnCenter" class="btn-center" title="Center view on artworks">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2"/>
+        </svg>
+        Center
+      </button>
+      <div class="zoom-pill">
+        <button type="button" id="btnZoomOut" title="Zoom Out">&minus;</button>
+        <button type="button" id="btnZoomReset" title="Fit all artworks">100%</button>
+        <button type="button" id="btnZoomIn" title="Zoom In">+</button>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <div class="menu-wrap">
+        <button type="button" id="btnWallMenu" aria-expanded="false">Wall<span class="caret">&#9662;</span></button>
+        <div class="menu-pop right" id="wallMenu" style="min-width:224px;">
+          <div class="menu-label">Background</div>
+          <select id="wallSelect" title="Wall Background" style="width:100%;">
+            <option value="charcoal">Charcoal Gallery</option>
+            <option value="modern_gallery">Modern White Cube</option>
+            <option value="linen">Warm Linen</option>
+            <option value="wood">Walnut Wood Grain</option>
+            <option value="glass">Frosted Glass</option>
+            <option value="marble">Venetian Marble</option>
+            <option value="botanical">Misty Nature</option>
+            <option value="sage">Museum Sage</option>
+            <option value="terracotta">Terracotta Plaster</option>
+            <option value="cork">Cork Pinboard</option>
+            <option value="custom">Custom Photo</option>
+          </select>
+          <button type="button" id="btnPickBg" class="menu-item" title="Import Custom Background Image">Import Custom Photo&hellip;</button>
+          <div class="menu-divider"></div>
+          <div class="menu-label">Display</div>
+          <div class="menu-row">
+            <button type="button" id="btnSpotlight" title="Toggle Spotlight">Spotlight</button>
+            <button type="button" id="btnSnap" title="Snap to Grid">Snap Grid</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-wrap">
+        <button type="button" id="btnArrangeMenu" aria-expanded="false">Arrange<span class="caret">&#9662;</span></button>
+        <div class="menu-pop right" id="arrangeMenu" style="min-width:170px;">
+          <div class="menu-label">Auto-Layout</div>
+          <button type="button" id="btnArrangeRow" class="menu-item">Neat Row</button>
+          <button type="button" id="btnArrangeSalon" class="menu-item">Salon Cluster</button>
+          <button type="button" id="btnArrangeScatter" class="menu-item">Playful Scatter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock hidden" id="dock">
+    <span class="dock-title" id="dockTitle">Selected</span>
+    <div class="sep" style="height:15px;"></div>
+    <select id="frameSelect" title="Frame Style">
+      <optgroup label="Modern">
+        <option value="minimal">Frameless Print</option>
+        <option value="shadowbox">Modern Shadowbox</option>
+        <option value="black">Matte Black Gallery</option>
+        <option value="chrome">Brushed Silver</option>
+      </optgroup>
+      <optgroup label="Classic &amp; Wood">
+        <option value="cream">Archival Cream Mat</option>
+        <option value="oak">Scandi Pale Oak</option>
+        <option value="walnut">Mid-Century Walnut</option>
+      </optgroup>
+      <optgroup label="Antique &amp; Ornate">
+        <option value="brass">Vintage Brass</option>
+        <option value="gold">Antique Gilt Leaf</option>
+        <option value="mahogany">Victorian Mahogany</option>
+      </optgroup>
+    </select>
+
+    <div class="menu-wrap">
+      <button type="button" id="btnTransformMenu" aria-expanded="false">Size &amp; Tilt<span class="caret">&#9652;</span></button>
+      <div class="menu-pop up right" id="transformMenu" style="min-width:176px;">
+        <div class="menu-label">Size</div>
+        <div class="menu-row">
+          <button type="button" id="btnSmaller" title="Smaller">&minus; Smaller</button>
+          <button type="button" id="btnLarger" title="Larger">+ Larger</button>
+        </div>
+        <div class="menu-divider"></div>
+        <div class="menu-label">Tilt</div>
+        <div class="menu-row">
+          <button type="button" id="btnRotL" title="Tilt Left">&#8634;</button>
+          <button type="button" id="btnRot0" title="Level">0&deg;</button>
+          <button type="button" id="btnRotR" title="Tilt Right">&#8635;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sep" style="height:15px;"></div>
+    <button type="button" id="btnActive">Work on This</button>
+
+    <div class="menu-wrap">
+      <button type="button" id="btnMoreMenu" aria-expanded="false">More<span class="caret">&#9652;</span></button>
+      <div class="menu-pop up right" id="moreMenu" style="min-width:174px;">
+        <button type="button" id="btnDecks" class="menu-item">Decks&hellip;</button>
+        <button type="button" id="btnHideHome" class="menu-item">Hide on Home</button>
+        <button type="button" id="btnSavePng" class="menu-item">Save PNG&hellip;</button>
+        <div class="menu-divider"></div>
+        <button type="button" id="btnReset" class="menu-item danger">Reset Progress</button>
+        <button type="button" id="btnDelete" class="menu-item danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty" id="empty" style="display:none;">
+    <p style="font-size:18px;font-weight:600;">Your gallery wall is waiting.</p>
+    <p style="font-size:13px;opacity:0.75;">Only completed artworks hang here &mdash; finish a challenge to unlock it.</p>
+    <div class="actions">
+      <button type="button" onclick="sendCmd('import')">Import File&hellip;</button>
+      <button type="button" onclick="sendCmd('import_link')">Import Link&hellip;</button>
+      <button type="button" onclick="sendCmd('create')">+ Create</button>
+    </div>
+  </div>
+
+  <script>__REVEAL_ENGINE_JS__</script>
+  <script>
+  (function () {
+    "use strict";
+
+    function showErr(msg) {
+      const b = document.getElementById("errBanner");
+      if (b) {
+        b.style.display = "block";
+        b.textContent = "Gallery error: " + msg;
+      }
+    }
+    window.addEventListener("error", (e) => showErr(e.message || String(e)));
+    window.addEventListener("unhandledrejection", (e) => showErr(String(e.reason || e)));
+
+    const wall = document.getElementById("wall");
+    const surface = document.getElementById("surface");
+    const dock = document.getElementById("dock");
+    const dockTitle = document.getElementById("dockTitle");
+    const frameSelect = document.getElementById("frameSelect");
+    const emptyEl = document.getElementById("empty");
+    const btnSpotlight = document.getElementById("btnSpotlight");
+    const btnSnap = document.getElementById("btnSnap");
+
+    let items = [];
+    let customBgUrl = "";
+    let prefs = { wall: "charcoal", spotlight: true, snap: false };
+    let activeId = null;
+    let selectedId = null;
+    let maxZ = 1;
+    let relZoom = 1.0;     // 1.0 (100%) always fits all artworks completely inside view
+    let baseFitZoom = 1.0;
+    let zoom = 1.0;
+    const canvasMap = new Map();
+    const wallSelect = document.getElementById("wallSelect");
+    const btnZoomReset = document.getElementById("btnZoomReset");
+
+    const FRAME_PAD = {
+      minimal: 0,
+      chrome: 10,
+      black: 12,
+      oak: 15,
+      walnut: 17,
+      cream: 17,
+      brass: 17,
+      shadowbox: 22,
+      gold: 21,
+      mahogany: 22,
+    };
+    const MIN_ART_GAP = 32;
+
+    function getPieceBox(it, xOverride, yOverride, scaleOverride, frameOverride, rotOverride) {
+      const sc = scaleOverride !== undefined ? scaleOverride : (it.scale || 1);
+      const frame = frameOverride !== undefined ? frameOverride : (it.frameStyle || "cream");
+      const rotRad = ((rotOverride !== undefined ? rotOverride : (it.rotation || 0)) * Math.PI) / 180;
+      const pad = FRAME_PAD[frame] !== undefined ? FRAME_PAD[frame] : 16;
+      const canvasW = 240;
+      const canvasH = it._renderH || 240;
+      const unscaledW = Math.max(268, canvasW + pad * 2);
+      const unscaledH = canvasH + pad * 2 + 68;
+      const w0 = unscaledW * sc;
+      const h0 = unscaledH * sc;
+      const bw = Math.abs(w0 * Math.cos(rotRad)) + Math.abs(h0 * Math.sin(rotRad));
+      const bh = Math.abs(w0 * Math.sin(rotRad)) + Math.abs(h0 * Math.cos(rotRad));
+      const x = xOverride !== undefined ? xOverride : (it.posX || 0);
+      const y = yOverride !== undefined ? yOverride : (it.posY || 0);
+      // Element rotates around its own center (origin: center center)
+      const cx = x + unscaledW / 2;
+      const cy = y + unscaledH / 2;
+      return {
+        left: cx - bw / 2,
+        top: cy - bh / 2,
+        right: cx + bw / 2,
+        bottom: cy + bh / 2,
+        cx,
+        cy,
+        bw,
+        bh,
+        unscaledW,
+        unscaledH,
+      };
+    }
+
+    function boxesOverlap(a, b, gap) {
+      return (
+        a.left < b.right + gap &&
+        a.right + gap > b.left &&
+        a.top < b.bottom + gap &&
+        a.bottom + gap > b.top
+      );
+    }
+
+    function overlapsAny(it, x, y, gap, scaleOverride, frameOverride, rotOverride) {
+      const box = getPieceBox(it, x, y, scaleOverride, frameOverride, rotOverride);
+      for (let i = 0; i < items.length; i++) {
+        const other = items[i];
+        if (other.id === it.id) continue;
+        if (boxesOverlap(box, getPieceBox(other), gap)) return true;
+      }
+      return false;
+    }
+
+    function resolveDragPosition(it, desiredX, desiredY, lastValidX, lastValidY, gap) {
+      let x = Math.max(12, desiredX);
+      let y = Math.max(68, desiredY);
+      // Try pushing cleanly along the shallowest collision axis for up to 10 iterations
+      for (let pass = 0; pass < 10; pass++) {
+        let hit = false;
+        const a = getPieceBox(it, x, y);
+        for (let i = 0; i < items.length; i++) {
+          const other = items[i];
+          if (other.id === it.id) continue;
+          const b = getPieceBox(other);
+          if (!boxesOverlap(a, b, gap)) continue;
+          hit = true;
+          const pushLeft = (a.right + gap) - b.left;
+          const pushRight = (b.right + gap) - a.left;
+          const pushUp = (a.bottom + gap) - b.top;
+          const pushDown = (b.bottom + gap) - a.top;
+          const minPush = Math.min(pushLeft, pushRight, pushUp, pushDown);
+          if (minPush === pushLeft) x -= pushLeft;
+          else if (minPush === pushRight) x += pushRight;
+          else if (minPush === pushUp) y -= pushUp;
+          else y += pushDown;
+          x = Math.max(12, x);
+          y = Math.max(68, y);
+          break;
+        }
+        if (!hit) break;
+      }
+      if (!overlapsAny(it, x, y, gap)) {
+        return { x: Math.round(x), y: Math.round(y) };
+      }
+      // Fallback: keep piece right at last valid non-overlapping spot along the drag vector
+      for (let t = 0.85; t >= 0; t -= 0.15) {
+        const tx = Math.max(12, lastValidX + (desiredX - lastValidX) * t);
+        const ty = Math.max(68, lastValidY + (desiredY - lastValidY) * t);
+        if (!overlapsAny(it, tx, ty, gap)) {
+          return { x: Math.round(tx), y: Math.round(ty) };
+        }
+      }
+      return { x: Math.round(lastValidX), y: Math.round(lastValidY) };
+    }
+
+    function separateAllPieces(gap) {
+      if (items.length < 2) return false;
+      const g = gap !== undefined ? gap : MIN_ART_GAP;
+      let changed = false;
+      for (let iter = 0; iter < 40; iter++) {
+        let movedAny = false;
+        for (let i = 0; i < items.length; i++) {
+          for (let j = i + 1; j < items.length; j++) {
+            const itA = items[i];
+            const itB = items[j];
+            const a = getPieceBox(itA);
+            const b = getPieceBox(itB);
+            if (!boxesOverlap(a, b, g)) continue;
+            movedAny = true;
+            changed = true;
+            const ox = Math.min(a.right + g - b.left, b.right + g - a.left);
+            const oy = Math.min(a.bottom + g - b.top, b.bottom + g - a.top);
+            if (ox <= oy) {
+              const shift = Math.ceil(ox / 2) + 1;
+              if (a.cx <= b.cx) {
+                itA.posX -= shift;
+                itB.posX += shift;
+              } else {
+                itA.posX += shift;
+                itB.posX -= shift;
+              }
+            } else {
+              const shift = Math.ceil(oy / 2) + 1;
+              if (a.cy <= b.cy) {
+                itA.posY -= shift;
+                itB.posY += shift;
+              } else {
+                itA.posY += shift;
+                itB.posY -= shift;
+              }
+            }
+          }
+        }
+        if (!movedAny) break;
+      }
+      // Shift entire group safely back inside positive canvas bounds if pushed left/up
+      let minX = Infinity, minY = Infinity;
+      items.forEach((it) => {
+        const b = getPieceBox(it);
+        minX = Math.min(minX, b.left);
+        minY = Math.min(minY, b.top);
+      });
+      const dx = minX < 28 ? Math.ceil(28 - minX) : 0;
+      const dy = minY < 80 ? Math.ceil(80 - minY) : 0;
+      if (dx || dy) {
+        items.forEach((it) => {
+          it.posX = Math.round(it.posX + dx);
+          it.posY = Math.round(it.posY + dy);
+        });
+      }
+      return changed;
+    }
+
+    function syncAllPieceDOM() {
+      items.forEach((it) => {
+        const el = surface.querySelector(`.piece[data-id="${it.id}"]`);
+        if (el) applyTransform(el, it);
+      });
+    }
+
+    function getArtworkBounds() {
+      if (!items.length) return null;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      items.forEach((it, idx) => {
+        if (it.posX === null || it.posX === undefined) it.posX = 90 + (idx % 3) * 340;
+        if (it.posY === null || it.posY === undefined) it.posY = 96 + Math.floor(idx / 3) * 390;
+        const b = getPieceBox(it);
+        minX = Math.min(minX, b.left);
+        minY = Math.min(minY, b.top);
+        maxX = Math.max(maxX, b.right);
+        maxY = Math.max(maxY, b.bottom);
+      });
+      return { minX, minY, maxX, maxY };
+    }
+
+    function computeFitScale() {
+      const b = getArtworkBounds();
+      if (!b) return 1.0;
+      const padTop = 78;
+      const padBottom = 74;
+      const padX = 48;
+      const contentW = Math.max(240, (b.maxX - b.minX) + padX * 2);
+      const contentH = Math.max(240, (b.maxY - b.minY) + padTop + padBottom);
+      const vw = Math.max(320, wall.clientWidth || 1000);
+      const vh = Math.max(260, wall.clientHeight || 680);
+      return Math.max(0.18, Math.min(1.6, Math.min(vw / contentW, vh / contentH)));
+    }
+
+    const WALL_TILE_SIZES = {
+      wood: [960, 546],
+      charcoal: [640, 640],
+      modern_gallery: [640, 640],
+      linen: [512, 512],
+      glass: [640, 480],
+      marble: [640, 640],
+      sage: [640, 640],
+      terracotta: [640, 640],
+      cork: [512, 512],
+    };
+
+    function syncBackground() {
+      const w = prefs.wall || "charcoal";
+      const sx = -Math.round(wall.scrollLeft);
+      const sy = -Math.round(wall.scrollTop);
+      const tile = WALL_TILE_SIZES[w];
+      if (tile) {
+        wall.style.backgroundSize = `${Math.max(80, Math.round(tile[0] * zoom))}px ${Math.max(80, Math.round(tile[1] * zoom))}px`;
+        wall.style.backgroundPosition = `${sx}px ${sy}px`;
+      } else if (w === "custom" || w === "botanical") {
+        wall.style.backgroundSize = "cover";
+        wall.style.backgroundPosition = "center";
+      } else {
+        wall.style.backgroundSize = "";
+        wall.style.backgroundPosition = "";
+      }
+    }
+
+    function updateSurfaceSize() {
+      let maxRight = 1800;
+      let maxBottom = 1200;
+      items.forEach((it) => {
+        const sc = it.scale || 1;
+        maxRight = Math.max(maxRight, (it.posX || 0) + 340 * sc + 800);
+        maxBottom = Math.max(maxBottom, (it.posY || 0) + 420 * sc + 700);
+      });
+      const vw = Math.ceil((wall.clientWidth || 1000) / Math.max(zoom, 0.35));
+      const vh = Math.ceil((wall.clientHeight || 700) / Math.max(zoom, 0.35));
+      surface.style.width = `${Math.max(maxRight, vw + 500)}px`;
+      surface.style.height = `${Math.max(maxBottom, vh + 400)}px`;
+    }
+
+    function setZoom(nextRelZoom, anchorClientX, anchorClientY) {
+      const clampedRel = Math.max(0.35, Math.min(3.0, Math.round(nextRelZoom * 100) / 100));
+      const nextActual = baseFitZoom * clampedRel;
+      if (clampedRel === relZoom && Math.abs(nextActual - zoom) < 0.001) {
+        syncBackground();
+        return;
+      }
+
+      const rect = wall.getBoundingClientRect();
+      const px = (anchorClientX !== undefined ? anchorClientX - rect.left : wall.clientWidth / 2) + wall.scrollLeft;
+      const py = (anchorClientY !== undefined ? anchorClientY - rect.top : wall.clientHeight / 2) + wall.scrollTop;
+      const worldX = px / Math.max(zoom, 0.01);
+      const worldY = py / Math.max(zoom, 0.01);
+
+      relZoom = clampedRel;
+      zoom = nextActual;
+      surface.style.transformOrigin = "0 0";
+      surface.style.transform = `scale(${zoom})`;
+      updateSurfaceSize();
+      if (btnZoomReset) btnZoomReset.textContent = `${Math.round(relZoom * 100)}%`;
+
+      const offX = anchorClientX !== undefined ? anchorClientX - rect.left : wall.clientWidth / 2;
+      const offY = anchorClientY !== undefined ? anchorClientY - rect.top : wall.clientHeight / 2;
+      wall.scrollLeft = Math.max(0, worldX * zoom - offX);
+      wall.scrollTop = Math.max(0, worldY * zoom - offY);
+      syncBackground();
+    }
+
+    function centerOnItems() {
+      baseFitZoom = computeFitScale();
+      relZoom = 1.0;
+      zoom = baseFitZoom;
+      surface.style.transformOrigin = "0 0";
+      surface.style.transform = `scale(${zoom})`;
+      updateSurfaceSize();
+      if (btnZoomReset) btnZoomReset.textContent = "100%";
+
+      const b = getArtworkBounds();
+      if (!b) {
+        wall.scrollLeft = 0;
+        wall.scrollTop = 0;
+        syncBackground();
+        return;
+      }
+      const vw = Math.max(320, wall.clientWidth || 1000);
+      const vh = Math.max(260, wall.clientHeight || 680);
+      const centerX = (b.minX + b.maxX) / 2;
+      const centerY = (b.minY + b.maxY) / 2;
+      wall.scrollLeft = Math.max(0, centerX * zoom - vw / 2);
+      wall.scrollTop = Math.max(0, centerY * zoom - vh / 2);
+      syncBackground();
+    }
+
+    window.__ankisealLoad = function (data) {
+      try {
+        items = (data && data.items) || [];
+        customBgUrl = (data && data.customBgUrl) || "";
+        prefs = Object.assign({ wall: "charcoal", spotlight: true, snap: false }, (data && data.prefs) || {});
+        activeId = (data && data.activeId) || null;
+        maxZ = items.reduce((m, it) => Math.max(m, it.zIndex || 0), 1);
+        applyPrefs();
+        renderAll();
+        centerOnItems();
+      } catch (err) {
+        showErr(err && err.stack ? err.stack : String(err));
+      }
+    };
+
+    function sendCmd(name, payload) {
+      const msg = payload !== undefined ? "gallery:" + name + ":" + JSON.stringify(payload) : "gallery:" + name;
+      if (typeof pycmd === "function") {
+        pycmd(msg);
+      }
+    }
+    window.sendCmd = sendCmd;
+
+    function applyPrefs() {
+      wall.dataset.wall = prefs.wall;
+      wall.dataset.spotlight = prefs.spotlight ? "true" : "false";
+      wall.dataset.snap = prefs.snap ? "true" : "false";
+      btnSpotlight.classList.toggle("active", !!prefs.spotlight);
+      btnSnap.classList.toggle("active", !!prefs.snap);
+      if (wallSelect) {
+        wallSelect.value = prefs.wall;
+      }
+      if (prefs.wall === "custom" && customBgUrl) {
+        wall.style.backgroundImage = 'linear-gradient(rgba(12,10,9,0.20), rgba(12,10,9,0.28)), url("' + customBgUrl + '")';
+      } else {
+        wall.style.backgroundImage = "";
+      }
+      surface.style.backgroundImage = "";
+      syncBackground();
+    }
+
+    function snapVal(v) {
+      return prefs.snap ? Math.round(v / 24) * 24 : Math.round(v);
+    }
+
+    function findItem(id) {
+      return items.find((i) => i.id === id) || null;
+    }
+
+    function selectItem(id) {
+      selectedId = id;
+      document.querySelectorAll(".piece").forEach((el) => {
+        el.classList.toggle("selected", el.dataset.id === id);
+      });
+      const it = findItem(id);
+      if (!it) {
+        dock.classList.add("hidden");
+        return;
+      }
+      dock.classList.remove("hidden");
+      dockTitle.textContent = `From ${it.sender} (${it.pct}%)`;
+      frameSelect.value = it.frameStyle || "cream";
+      const hideBtn = document.getElementById("btnHideHome");
+      if (hideBtn) hideBtn.textContent = it.hiddenFromHome ? "Show on Home" : "Hide on Home";
+    }
+
+    function applyTransform(el, it) {
+      el.style.left = `${Math.round(it.posX)}px`;
+      el.style.top = `${Math.round(it.posY)}px`;
+      el.style.zIndex = String(it.zIndex || 1);
+      el.style.transform = `scale(${it.scale || 1}) rotate(${it.rotation || 0}deg)`;
+      const fbox = el.querySelector(".frame-box");
+      if (fbox) {
+        fbox.className = "frame-box frame-" + (it.frameStyle || "cream");
+      }
+    }
+
+    function renderAll() {
+      // Remove existing pieces
+      surface.querySelectorAll(".piece").forEach((n) => n.remove());
+      canvasMap.clear();
+
+      if (!items.length) {
+        emptyEl.style.display = "flex";
+        dock.classList.add("hidden");
+        return;
+      }
+      emptyEl.style.display = "none";
+
+      items.forEach((it, idx) => {
+        if (it.posX === null || it.posX === undefined) {
+          it.posX = 64 + (idx % 3) * 360;
+        }
+        if (it.posY === null || it.posY === undefined) {
+          it.posY = 96 + Math.floor(idx / 3) * 410;
+        }
+        if (!it.zIndex) it.zIndex = idx + 1;
+
+        const piece = document.createElement("div");
+        piece.className = "piece" + (it.id === selectedId ? " selected" : "");
+        piece.dataset.id = it.id;
+
+        const pin = document.createElement("div");
+        pin.className = "pin";
+        piece.appendChild(pin);
+
+        const fbox = document.createElement("div");
+        fbox.className = "frame-box frame-" + (it.frameStyle || "cream");
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 240;
+        canvas.height = 180;
+        fbox.appendChild(canvas);
+        canvasMap.set(it.id, canvas);
+
+        if (it.id === activeId) {
+          const star = document.createElement("div");
+          star.className = "active-star";
+          star.title = "Shown on Deck Browser";
+          star.textContent = "★";
+          fbox.appendChild(star);
+        }
+
+        const handle = document.createElement("div");
+        handle.className = "resize-handle";
+        handle.title = "Drag to resize";
+        fbox.appendChild(handle);
+
+        piece.appendChild(fbox);
+
+        const plaque = document.createElement("div");
+        plaque.className = "plaque";
+        if (it.deckLabel) {
+          const deckLine = document.createElement("span");
+          deckLine.className = "deck";
+          deckLine.textContent = it.deckLabel;
+          plaque.appendChild(deckLine);
+        }
+        if (it.isComplete) {
+          if (it.secretMessage) {
+            const sec = document.createElement("span");
+            sec.className = "secret";
+            sec.textContent = it.secretMessage;
+            plaque.appendChild(sec);
+          }
+        } else {
+          const pctLine = document.createElement("span");
+          pctLine.className = "pct";
+          pctLine.textContent = `${it.pct}%`;
+          plaque.appendChild(pctLine);
+        }
+        piece.appendChild(plaque);
+
+        applyTransform(piece, it);
+        surface.appendChild(piece);
+
+        // Render revealed artwork onto canvas
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 760;
+          const sc = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+          const w = Math.max(120, Math.round(img.naturalWidth * sc));
+          const h = Math.max(120, Math.round(img.naturalHeight * sc));
+          it._renderH = Math.round(240 * (h / w));
+          const analysis = window.SealedArtEngine.analyzeImage(img, w, h);
+          window.SealedArtEngine.renderReveal(canvas, analysis, {
+            progress: it.progress,
+            mode: it.mode,
+            seed: it.seed,
+            kintsugi: it.kintsugi,
+            relearnedLapses: it.relearnedLapses,
+            spoilerStrength: 0.78,
+          });
+        };
+        img.src = it.dataUrl;
+
+        // Drag freely (users can intentionally overlap/layer pieces when dragging!)
+        piece.addEventListener("pointerdown", (e) => {
+          if (e.target === handle) return;
+          e.stopPropagation();
+          maxZ += 1;
+          it.zIndex = maxZ;
+          selectItem(it.id);
+          applyTransform(piece, it);
+          piece.classList.add("dragging");
+
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = it.posX;
+          const origY = it.posY;
+          let moved = false;
+
+          function onMove(ev) {
+            moved = true;
+            it.posX = Math.max(12, snapVal(origX + (ev.clientX - startX) / zoom));
+            it.posY = Math.max(66, snapVal(origY + (ev.clientY - startY) / zoom));
+            applyTransform(piece, it);
+          }
+
+          function onUp() {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            piece.classList.remove("dragging");
+            if (moved) {
+              updateSurfaceSize();
+              sendCmd("layout", {
+                id: it.id,
+                pos_x: it.posX,
+                pos_y: it.posY,
+                z_index: it.zIndex,
+              });
+            }
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+
+        // Corner drag to resize freely without disturbing intentional layering
+        handle.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          selectItem(it.id);
+          const startX = e.clientX;
+          const startScale = it.scale || 1;
+
+          function onMove(ev) {
+            const delta = (ev.clientX - startX) / (220 * zoom);
+            it.scale = Math.max(0.55, Math.min(1.9, Math.round((startScale + delta) * 20) / 20));
+            applyTransform(piece, it);
+          }
+
+          function onUp() {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            updateSurfaceSize();
+            sendCmd("layout", { id: it.id, scale: it.scale });
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+      });
+
+      if (selectedId && findItem(selectedId)) {
+        selectItem(selectedId);
+      } else {
+        selectItem(items[0].id);
+      }
+    }
+
+    function arrange(kind) {
+      if (!items.length) return;
+      const gap = kind === "row" ? 44 : (kind === "salon" ? 40 : 38);
+      const cols = kind === "row"
+        ? Math.max(1, Math.min(4, items.length))
+        : Math.max(1, Math.min(3, Math.ceil(Math.sqrt(items.length))));
+
+      // Pre-set target scales & rotations before computing even spacing from actual frame sizes
+      const rng = window.SealedArtEngine.mulberry32(Date.now());
+      items.forEach((it, idx) => {
+        if (kind === "row") {
+          it.rotation = 0;
+          it.scale = 1.0;
+        } else if (kind === "salon") {
+          it.rotation = 0;
+          it.scale = idx === 0 ? 1.12 : (idx % 3 === 1 ? 0.92 : 1.0);
+        } else if (kind === "scatter") {
+          it.rotation = Math.round((rng() - 0.5) * 12);
+          it.scale = Math.round((0.90 + rng() * 0.24) * 20) / 20;
+        }
+        it.zIndex = idx + 1;
+      });
+
+      // Lay out row-by-row with exact box widths, heights & uniform gaps (never overlapping!)
+      let curY = 92;
+      const rows = [];
+      for (let i = 0; i < items.length; i += cols) {
+        rows.push(items.slice(i, i + cols));
+      }
+      rows.forEach((rowItems, rIdx) => {
+        const boxes = rowItems.map((it) => getPieceBox(it, 0, 0));
+        const rowH = Math.max(...boxes.map((b) => b.bh));
+        let curX = 64 + (kind === "salon" && rIdx % 2 ? 36 : 0);
+        rowItems.forEach((it, cIdx) => {
+          const b = boxes[cIdx];
+          const extraY = kind === "salon" && cIdx % 2 ? 22 : (kind === "scatter" ? Math.round((rng() - 0.5) * 28) : 0);
+          const targetCenterX = curX + b.bw / 2;
+          const targetCenterY = curY + rowH / 2 + extraY;
+          it.posX = Math.round(targetCenterX - b.unscaledW / 2);
+          it.posY = Math.round(targetCenterY - b.unscaledH / 2);
+          curX += b.bw + gap + (kind === "scatter" ? Math.round(rng() * 18) : 0);
+        });
+        curY += rowH + gap + (kind === "salon" ? 24 : 10);
+      });
+
+      // Guaranteed zero-overlap relaxation pass
+      separateAllPieces(Math.max(MIN_ART_GAP, gap - 4));
+      syncAllPieceDOM();
+
+      const layouts = items.map((it) => ({
+        id: it.id,
+        pos_x: Math.round(it.posX),
+        pos_y: Math.round(it.posY),
+        scale: it.scale,
+        rotation: it.rotation,
+        z_index: it.zIndex,
+      }));
+      sendCmd("bulk_layout", { layouts });
+      centerOnItems();
+    }
+
+    // Deselect and pan wall when dragging empty wall space
+    surface.addEventListener("pointerdown", (e) => {
+      if (e.target !== surface) return;
+      selectItem(null);
+      wall.classList.add("panning");
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const origSL = wall.scrollLeft;
+      const origST = wall.scrollTop;
+      function onMove(ev) {
+        wall.scrollLeft = Math.max(0, origSL - (ev.clientX - startX));
+        wall.scrollTop = Math.max(0, origST - (ev.clientY - startY));
+      }
+      function onUp() {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        wall.classList.remove("panning");
+      }
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+
+    wall.addEventListener("scroll", syncBackground, { passive: true });
+    window.addEventListener("resize", () => {
+      if (Math.abs(relZoom - 1.0) < 0.01) {
+        centerOnItems();
+      } else {
+        baseFitZoom = computeFitScale();
+        updateSurfaceSize();
+        syncBackground();
+      }
+    });
+
+    // Clean dropdown popovers for header & footer menus
+    const menuPairs = [
+      ["btnImportMenu", "importMenu"],
+      ["btnWallMenu", "wallMenu"],
+      ["btnArrangeMenu", "arrangeMenu"],
+      ["btnTransformMenu", "transformMenu"],
+      ["btnMoreMenu", "moreMenu"],
+    ];
+    function closeAllMenus() {
+      menuPairs.forEach(([btnId, popId]) => {
+        const b = document.getElementById(btnId);
+        const p = document.getElementById(popId);
+        if (b) b.setAttribute("aria-expanded", "false");
+        if (p) p.classList.remove("open");
+      });
+    }
+    menuPairs.forEach(([btnId, popId]) => {
+      const b = document.getElementById(btnId);
+      const p = document.getElementById(popId);
+      if (!b || !p) return;
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasOpen = p.classList.contains("open");
+        closeAllMenus();
+        if (!wasOpen) {
+          p.classList.add("open");
+          b.setAttribute("aria-expanded", "true");
+        }
+      });
+      p.addEventListener("click", (e) => e.stopPropagation());
+    });
+    document.addEventListener("click", closeAllMenus);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllMenus();
+    });
+
+    // Trackpad pinch-to-zoom (Chromium/macOS fires wheel with ctrlKey=true)
+    wall.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const factor = Math.exp(-e.deltaY * 0.008);
+          setZoom(relZoom * factor, e.clientX, e.clientY);
+        }
+      },
+      { passive: false }
+    );
+
+    let gestureStartRel = 1.0;
+    wall.addEventListener("gesturestart", (e) => {
+      e.preventDefault();
+      gestureStartRel = relZoom;
+    });
+    wall.addEventListener("gesturechange", (e) => {
+      e.preventDefault();
+      setZoom(gestureStartRel * e.scale);
+    });
+
+    document.getElementById("btnCenter").addEventListener("click", centerOnItems);
+    document.getElementById("btnZoomOut").addEventListener("click", () => setZoom(relZoom - 0.15));
+    document.getElementById("btnZoomIn").addEventListener("click", () => setZoom(relZoom + 0.15));
+    btnZoomReset.addEventListener("click", centerOnItems);
+    surface.addEventListener("dblclick", (e) => {
+      if (e.target === surface) centerOnItems();
+    });
+
+    // Topbar listeners
+    document.getElementById("btnCreate").addEventListener("click", () => {
+      closeAllMenus();
+      sendCmd("create");
+    });
+    document.getElementById("btnImport").addEventListener("click", () => {
+      closeAllMenus();
+      sendCmd("import");
+    });
+    document.getElementById("btnImportLink").addEventListener("click", () => {
+      closeAllMenus();
+      sendCmd("import_link");
+    });
+    if (wallSelect) {
+      wallSelect.addEventListener("change", () => {
+        if (wallSelect.value === "custom" && !customBgUrl) {
+          closeAllMenus();
+          sendCmd("pick_bg");
+          return;
+        }
+        prefs.wall = wallSelect.value;
+        applyPrefs();
+        sendCmd("prefs", { wall: prefs.wall });
+      });
+    }
+    const btnPickBg = document.getElementById("btnPickBg");
+    if (btnPickBg) {
+      btnPickBg.addEventListener("click", () => {
+        closeAllMenus();
+        sendCmd("pick_bg");
+      });
+    }
+    btnSpotlight.addEventListener("click", () => {
+      prefs.spotlight = !prefs.spotlight;
+      applyPrefs();
+      sendCmd("prefs", { spotlight: prefs.spotlight });
+    });
+    btnSnap.addEventListener("click", () => {
+      prefs.snap = !prefs.snap;
+      applyPrefs();
+      sendCmd("prefs", { snap: prefs.snap });
+    });
+    document.getElementById("btnArrangeRow").addEventListener("click", () => {
+      closeAllMenus();
+      arrange("row");
+    });
+    document.getElementById("btnArrangeSalon").addEventListener("click", () => {
+      closeAllMenus();
+      arrange("salon");
+    });
+    document.getElementById("btnArrangeScatter").addEventListener("click", () => {
+      closeAllMenus();
+      arrange("scatter");
+    });
+
+    // Dock listeners
+    function persistAllLayouts() {
+      const layouts = items.map((p) => ({
+        id: p.id,
+        pos_x: Math.round(p.posX),
+        pos_y: Math.round(p.posY),
+        scale: p.scale,
+        rotation: p.rotation,
+        z_index: p.zIndex,
+        frame_style: p.frameStyle || "cream",
+      }));
+      sendCmd("bulk_layout", { layouts });
+    }
+
+    frameSelect.addEventListener("change", () => {
+      const it = findItem(selectedId);
+      if (!it) return;
+      it.frameStyle = frameSelect.value;
+      const el = surface.querySelector(`.piece[data-id="${it.id}"]`);
+      if (el) applyTransform(el, it);
+      sendCmd("layout", { id: it.id, frame_style: it.frameStyle });
+    });
+
+    function tweakScale(delta) {
+      const it = findItem(selectedId);
+      if (!it) return;
+      it.scale = Math.max(0.55, Math.min(1.9, Math.round(((it.scale || 1) + delta) * 20) / 20));
+      const el = surface.querySelector(`.piece[data-id="${it.id}"]`);
+      if (el) applyTransform(el, it);
+      updateSurfaceSize();
+      sendCmd("layout", { id: it.id, scale: it.scale });
+    }
+
+    function tweakRot(val, relative) {
+      const it = findItem(selectedId);
+      if (!it) return;
+      it.rotation = relative
+        ? Math.max(-18, Math.min(18, Math.round((it.rotation || 0) + val)))
+        : val;
+      const el = surface.querySelector(`.piece[data-id="${it.id}"]`);
+      if (el) applyTransform(el, it);
+      updateSurfaceSize();
+      sendCmd("layout", { id: it.id, rotation: it.rotation });
+    }
+
+    document.getElementById("btnSmaller").addEventListener("click", () => tweakScale(-0.1));
+    document.getElementById("btnLarger").addEventListener("click", () => tweakScale(0.1));
+    document.getElementById("btnRotL").addEventListener("click", () => tweakRot(-3, true));
+    document.getElementById("btnRotR").addEventListener("click", () => tweakRot(3, true));
+    document.getElementById("btnRot0").addEventListener("click", () => tweakRot(0, false));
+
+    document.getElementById("btnActive").addEventListener("click", () => {
+      closeAllMenus();
+      if (!selectedId) return;
+      sendCmd("set_active", { id: selectedId });
+    });
+    document.getElementById("btnDecks").addEventListener("click", () => {
+      closeAllMenus();
+      if (!selectedId) return;
+      sendCmd("pick_decks", { id: selectedId });
+    });
+    document.getElementById("btnHideHome").addEventListener("click", () => {
+      closeAllMenus();
+      if (!selectedId) return;
+      sendCmd("toggle_hide", { id: selectedId });
+    });
+    document.getElementById("btnSavePng").addEventListener("click", () => {
+      closeAllMenus();
+      const canvas = canvasMap.get(selectedId);
+      if (!canvas) return;
+      sendCmd("save_png", { id: selectedId, dataUrl: canvas.toDataURL("image/png") });
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      closeAllMenus();
+      if (!selectedId) return;
+      sendCmd("reset", { id: selectedId });
+    });
+    document.getElementById("btnDelete").addEventListener("click", () => {
+      closeAllMenus();
+      if (!selectedId) return;
+      sendCmd("delete", { id: selectedId });
+    });
+
+    applyPrefs();
+    // Initial data is pushed from Python via loadFinished -> window.__ankisealLoad
+  })();
+  </script>
+</body>
+</html>

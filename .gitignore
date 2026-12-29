@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+user_files/
+meta.json
+dist/
+*.ankiseal
+*.ankiaddon
+.env
