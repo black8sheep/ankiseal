@@ -23,15 +23,21 @@ A calm, spoiler-free Anki add-on that lets you **seal any image or original draw
 ## How It Works
 
 ### 1. Create & Share a Sealed Challenge
+
 ![Step 1: Create, share link, and unlock by studying](docs/screenshots/shot_steps.webp)
+
 Click **+ Create** in the Gallery header (or `Tools → AnkiSeal → Create Challenge…`), draw or pick an image, set your goal & messages, and click **Seal & Copy Link** (or **Seal & Export File…**).
 
 ### 2. Progressive Mystery Reveals
+
 ![Step 2: Gradual mosaic-to-edge-first reveals](docs/screenshots/shot_reveal.webp)
+
 Progress reads silently from your Anki review log. Switching back to Anki after copying an AnkiSeal link automatically prompts to import.
 
 ### 3. Customizable Gallery Wall
+
 ![Step 3: Hang finished seals on customizable walls](docs/screenshots/shot_gallery.webp)
+
 Arrange finished seals freely, fit all artworks at `100%`, customize frames & backgrounds, and save unlocked originals as PNGs.
 
 ---
