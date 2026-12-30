@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
@@ -25,7 +26,22 @@ DEFAULT_GALLERY_PREFS: Dict[str, Any] = {
     "home_zoom": None,
     "home_locked": False,
     "home_minimized": False,
+    "home_header_hidden": False,
+    "text_font": "sans",
+    "text_color": "",
 }
+
+VALID_TEXT_FONTS = (
+    "sans",
+    "rounded",
+    "serif",
+    "editorial",
+    "mono",
+    "display",
+    "marker",
+)
+
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 VALID_HOME_MODES = ("below", "center", "full", "float")
 
@@ -176,6 +192,10 @@ def load_state() -> Dict[str, Any]:
             gallery.update(data["gallery"])
         if gallery.get("wall") not in VALID_WALLS:
             gallery["wall"] = "charcoal"
+        if gallery.get("text_font") not in VALID_TEXT_FONTS:
+            gallery["text_font"] = "sans"
+        tc = str(gallery.get("text_color") or "").strip()
+        gallery["text_color"] = tc.lower() if _HEX_COLOR_RE.match(tc) else ""
         data["gallery"] = gallery
         return data
     except (OSError, json.JSONDecodeError):
@@ -222,6 +242,16 @@ def update_gallery_prefs(updates: Dict[str, Any]) -> Dict[str, Any]:
         prefs["home_locked"] = bool(updates["home_locked"])
     if "home_minimized" in updates:
         prefs["home_minimized"] = bool(updates["home_minimized"])
+    if "home_header_hidden" in updates:
+        prefs["home_header_hidden"] = bool(updates["home_header_hidden"])
+    if "text_font" in updates and updates["text_font"] in VALID_TEXT_FONTS:
+        prefs["text_font"] = updates["text_font"]
+    if "text_color" in updates:
+        raw_tc = str(updates["text_color"] or "").strip()
+        if raw_tc == "" or raw_tc.lower() == "auto":
+            prefs["text_color"] = ""
+        elif _HEX_COLOR_RE.match(raw_tc):
+            prefs["text_color"] = raw_tc.lower()
     state["gallery"] = prefs
     save_state(state)
     return prefs

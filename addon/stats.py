@@ -139,7 +139,7 @@ def query_revlog_stats(
         )
         rows = _db_all(col.db, sql, int(started_at_ms), int(min_review_ms))
 
-    total = len(rows)
+    total = 0
     correct = 0
     incorrect = 0
     total_ms = 0
@@ -148,6 +148,8 @@ def query_revlog_stats(
 
     for cid, ease, rtype, rtime in rows:
         total_ms += int(rtime or 0)
+        if ease >= 2:
+            total += 1
         if rtype == 1:
             if ease == 1:
                 incorrect += 1

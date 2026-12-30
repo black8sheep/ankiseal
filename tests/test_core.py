@@ -151,10 +151,10 @@ class TestStats(unittest.TestCase):
             started_at_ms=1_000_000,
             deck_filter="AnKing",
         )
-        # 4 reviews in AnKing + AnKing::Cardio (excludes pre-start and Spanish)
-        self.assertEqual(prog.total_reviews, 4)
-        self.assertEqual(prog.current_value, 4)
-        self.assertAlmostEqual(prog.progress_ratio, 0.4)
+        # 3 passing reviews in AnKing + AnKing::Cardio (excludes Again, pre-start, and Spanish)
+        self.assertEqual(prog.total_reviews, 3)
+        self.assertAlmostEqual(prog.current_value, 3)
+        self.assertAlmostEqual(prog.progress_ratio, 0.3)
         # type == 1 reviews only: 101 Good, 102 Again, 102 Easy => 2 correct / 1 incorrect
         self.assertEqual(prog.review_correct, 2)
         self.assertEqual(prog.review_incorrect, 1)
@@ -227,6 +227,17 @@ class TestStorageAndGallery(unittest.TestCase):
                 self.assertTrue(prefs["snap"])
                 self.assertTrue(prefs["home_locked"])
                 self.assertFalse(storage.update_gallery_prefs({"home_locked": False})["home_locked"])
+                self.assertEqual(prefs["text_font"], "sans")
+                self.assertEqual(prefs["text_color"], "")
+
+                # Plaque font and color validation & persistence
+                prefs_txt = storage.update_gallery_prefs({"text_font": "editorial", "text_color": "#F5E6C8"})
+                self.assertEqual(prefs_txt["text_font"], "editorial")
+                self.assertEqual(prefs_txt["text_color"], "#f5e6c8")
+                prefs_bad = storage.update_gallery_prefs({"text_font": "bogus", "text_color": "not-a-hex"})
+                self.assertEqual(prefs_bad["text_font"], "editorial")
+                self.assertEqual(prefs_bad["text_color"], "#f5e6c8")
+                self.assertEqual(storage.update_gallery_prefs({"text_color": "auto"})["text_color"], "")
 
                 updated = storage.update_record_layout(
                     hdr.challenge_id,

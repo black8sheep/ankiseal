@@ -11,11 +11,11 @@ A calm, spoiler-free Anki add-on that lets you **seal any image or original draw
 
 ## Key Features
 
-- **Mystery Art Reveals** — Gradual mosaic-to-edge-first reveals keep the surprise intact until `100%`, with optional *kintsugi* gold repair lines for missed (*Again*) cards you relearn.
+- **Mystery Art Reveals** — Gradual mosaic-to-edge-first reveals keep the surprise intact until `100%`. Only passing reviews (*Hard* / *Good* / *Easy*) advance progress, while missed (*Again*) cards appear cleanly in red on the progress bar.
 - **Create a Seal Studio** — Built-in drawing canvas with pen, brush, marker, highlighter, spray, eraser, shapes, text boxes, photo tracing, zoom/pan, clipboard paste, and a personal *My Drafts* gallery.
 - **One-Click Link Sharing** — Send encrypted `.ankiseal` challenges as clean sealed-letter links via the bundled Cloudflare Worker backend (`cloudflare-worker/`). Only scrambled blobs are stored — never plaintext images or secret notes.
 - **Receiver Controls the Decks** — Senders set the goal (`Review Sprint`, `Mature Cards`, or `Due-Zero Days`); receivers choose which of their own decks count.
-- **Quiet Home Gallery** — Only finished (`100%`) pieces hang on the Gallery wall. Choose from 10 seamless photorealistic wall backgrounds and 10 frame styles, pinch to zoom, lock/unlock dragging, or collapse the Gallery into a compact **AnkiSeal** pill.
+- **Quiet Home Gallery** — Only finished (`100%`) pieces hang on the Gallery wall. Choose from 10 seamless photorealistic wall backgrounds, 10 frame styles, custom caption fonts & colors, pinch to zoom, hide the header bar, lock/unlock dragging, or collapse the Gallery into a compact **AnkiSeal** pill.
 - **Zero External Python Dependencies** — Pure Python stdlib + Anki's built-in Qt/WebEngine. Reads progress silently from Anki's `revlog` (including synced mobile reviews).
 
 ---

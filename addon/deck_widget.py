@@ -196,6 +196,8 @@ def build_gallery_payload() -> Dict[str, Any]:
                 "targetVal": prog.goal_target,
                 "deckLabel": format_deck_label(decks),
                 "accText": f"{prog.accuracy_pct}% acc" if prog.accuracy_pct is not None else "",
+                "reviewCorrect": int(prog.review_correct),
+                "reviewIncorrect": int(prog.review_incorrect),
                 "pct": int(round(prog.progress_ratio * 100)),
                 "progress": prog.progress_ratio,
                 "mode": header.reveal_mode,
@@ -251,9 +253,13 @@ def _build_wip_row_html(items: List[Dict[str, Any]]) -> str:
         canvas_id = f"sa-wip-canvas-{idx}"
         sender_html = html.escape(item["sender"])
         deck_html = html.escape(item["deckLabel"])
-        pct_val = int(item["pct"])
-        count_text = f"{item['currentVal']:,} / {item['targetVal']:,}"
-
+        pct_val = max(0, min(100, int(item["pct"])))
+        incorrect_cnt = int(item.get("reviewIncorrect") or 0)
+        target_cnt = max(1, int(item.get("targetVal") or 1))
+        miss_pct = 0 if item["isComplete"] or incorrect_cnt <= 0 else min(
+            100 - pct_val,
+            max(2, round((incorrect_cnt / target_cnt) * 100)),
+        )
         if item["isComplete"]:
             status_cls = "sa-pill-done"
             status_txt = "Complete"
@@ -270,6 +276,24 @@ def _build_wip_row_html(items: List[Dict[str, Any]]) -> str:
             card_extra = ""
             bar_cls = "sa-bar-paused"
 
+        fill_bar_html = (
+            f'<div class="sa-bar-fill {bar_cls}" style="width:{pct_val}%;"></div>'
+            if pct_val > 0
+            else ""
+        )
+        miss_bar_html = (
+            f'<div class="sa-bar-miss" style="width:{miss_pct}%;"></div>'
+            if miss_pct > 0
+            else ""
+        )
+        bar_title = (
+            f"{item['currentVal']:,} / {target_cnt:,} passing · {incorrect_cnt:,} Again"
+            if incorrect_cnt > 0
+            else f"{item['currentVal']:,} / {target_cnt:,} passing"
+        )
+        bar_title_attr = html.escape(bar_title, quote=True)
+        count_text = f"{item['currentVal']:,} / {item['targetVal']:,}"
+
         if item["isComplete"] and item["secretMessage"]:
             caption_html = f'<div class="sa-secret">{html.escape(item["secretMessage"])}</div>'
         elif item["hint"]:
@@ -281,8 +305,6 @@ def _build_wip_row_html(items: List[Dict[str, Any]]) -> str:
         if cfg["show_stats_tooltip"]:
             if item["accText"]:
                 stats_extra.append(html.escape(item["accText"]))
-            if item["kintsugi"] and item["relearnedLapses"] > 0:
-                stats_extra.append(f"{item['relearnedLapses']} gold")
         extra_html = f'<span class="sa-extra">{" &middot; ".join(stats_extra)}</span>' if stats_extra else ""
 
         activate_btn = (
@@ -316,7 +338,7 @@ def _build_wip_row_html(items: List[Dict[str, Any]]) -> str:
     </div>
 
     <div class="sa-progress-wrap">
-      <div class="sa-bar"><div class="sa-bar-fill {bar_cls}" style="width:{pct_val}%;"></div></div>
+      <div class="sa-bar" title="{bar_title_attr}">{fill_bar_html}{miss_bar_html}</div>
       <div class="sa-deck-line">{deck_html}{extra_html}</div>
     </div>
 
@@ -460,12 +482,16 @@ def _build_wip_row_html(items: List[Dict[str, Any]]) -> str:
     max-width: 260px;
   }}
   .sa-bar {{
-    height: 4px;
+    display: flex;
+    align-items: stretch;
+    gap: 1.5px;
+    height: 5px;
     border-radius: 999px;
     background: rgba(148, 163, 184, 0.24);
     overflow: hidden;
   }}
-  .sa-bar-fill {{ height: 100%; border-radius: 999px; }}
+  .sa-bar-fill {{ height: 100%; border-radius: 999px; flex-shrink: 0; }}
+  .sa-bar-miss {{ height: 100%; background: #ef4444; border-radius: 999px; flex-shrink: 0; opacity: 0.92; }}
   .sa-bar-active {{ background: #38bdf8; }}
   .sa-bar-done {{ background: #34d399; }}
   .sa-bar-paused {{ background: #94a3b8; }}
@@ -589,6 +615,7 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     prefs = gallery_data.get("prefs") or {}
     is_locked = bool(prefs.get("home_locked", False))
     is_min = bool(prefs.get("home_minimized", False))
+    is_header_hidden = bool(prefs.get("home_header_hidden", False))
     hidden_btn_html = (
         f'<button type="button" id="akg-btn-progress" '
         f'title="Show hidden in-progress artwork above the gallery" '
@@ -613,6 +640,8 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
         root_classes.append("akg-locked")
     if is_min:
         root_classes.append("akg-minimized")
+    if is_header_hidden:
+        root_classes.append("akg-header-hidden")
     root_cls = f' class="{" ".join(root_classes)}"' if root_classes else ""
     lock_cls = ' class="akg-active"' if is_locked else ""
     if is_locked:
@@ -708,6 +737,7 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
   }}
   #akg-root * {{ box-sizing: border-box; }}
   .akg-shell {{
+    position: relative;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid rgba(15, 23, 42, 0.14);
@@ -813,9 +843,53 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     min-width: 26px;
     white-space: nowrap;
   }}
-  #akg-btn-min {{
+  #akg-btn-min, #akg-btn-hide-bar {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 4px 7px !important;
     min-width: 24px;
+  }}
+  #akg-root.akg-header-hidden .akg-bar {{
+    display: none;
+  }}
+  #akg-bar-reveal {{
+    display: none;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 50;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px !important;
+    min-height: 24px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.80) !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.18) !important;
+    backdrop-filter: blur(8px);
+    opacity: 0.34;
+    transition: opacity 0.18s ease, transform 0.12s ease !important;
+  }}
+  .nightMode #akg-bar-reveal, .night_mode #akg-bar-reveal {{
+    background: rgba(15, 23, 42, 0.72) !important;
+    color: #f1f5f9 !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+  }}
+  #akg-root.akg-header-hidden #akg-bar-reveal {{
+    display: inline-flex;
+  }}
+  #akg-shell:hover #akg-bar-reveal,
+  #akg-bar-reveal:hover {{
+    opacity: 0.96;
+  }}
+  #akg-bar-reveal:hover {{
+    transform: translateY(1px);
+  }}
+  #akg-bar-reveal .akg-mini-count {{
+    margin-left: 1px;
+    padding: 0 5px;
+    font-size: 9.5px;
   }}
   .akg-sep {{
     width: 1px;
@@ -925,7 +999,7 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
   .akg-wall[data-wall="cork"] {{ --akg-text: #2a1d11; --akg-muted: #4b3420; }}
   .akg-wall[data-wall="custom"] {{ --akg-text: #f5f0e6; --akg-muted: #ddd4c6; }}
   .akg-wall[data-wall="botanical"] .akg-plaque {{
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.72), 0 0 2px rgba(0, 0, 0, 0.55);
+    text-shadow: var(--akg-plaque-shadow, 0 1px 8px rgba(0, 0, 0, 0.72), 0 0 2px rgba(0, 0, 0, 0.55));
   }}
 
   /* Infinite seamless photographic gallery walls (synced with zoom & scroll in JS) */
@@ -1092,8 +1166,10 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     background: transparent;
     border: none;
     border-radius: 3px;
-    overflow: hidden;
     box-shadow: 0 14px 32px rgba(0,0,0,0.42);
+  }}
+  .akg-frame-minimal canvas {{
+    border-radius: 3px;
   }}
   .akg-frame-chrome {{
     padding: 8px;
@@ -1192,17 +1268,18 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
   .akg-plaque {{
     margin-top: 8px;
     text-align: center;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-family: var(--akg-plaque-font, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif);
     font-size: 13px;
-    color: var(--akg-text);
+    color: var(--akg-plaque-color, var(--akg-text));
     width: 242px;
     max-width: 242px;
     pointer-events: none;
+    text-shadow: var(--akg-plaque-shadow, none);
   }}
   .akg-deck {{
     display: block;
     font-size: 10px;
-    color: var(--akg-muted);
+    color: var(--akg-plaque-muted, var(--akg-muted));
     letter-spacing: 0.01em;
     opacity: 0.9;
   }}
@@ -1211,6 +1288,7 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     margin-top: 3px;
     font-size: 13px;
     font-weight: 600;
+    color: var(--akg-plaque-color, var(--akg-text));
   }}
   .akg-secret {{
     display: block;
@@ -1218,7 +1296,7 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     font-size: 15px;
     font-weight: 600;
     line-height: 1.3;
-    color: var(--akg-text);
+    color: var(--akg-plaque-color, var(--akg-text));
     letter-spacing: -0.01em;
     text-wrap: balance;
   }}
@@ -1355,6 +1433,12 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     {mini_badge_html}
   </button>
   <div class="akg-shell" id="akg-shell">
+    <button type="button" id="akg-bar-reveal" title="Show Gallery header bar" aria-label="Show Gallery header bar">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.5 6l4.5 4.5L12.5 6"/>
+      </svg>
+      {mini_badge_html}
+    </button>
     <div class="akg-bar" id="akg-bar">
       <div class="akg-group">
         <img class="akg-logo-dark" src="/_addons/{_ADDON_PACKAGE}/web/assets/ankiseal_logo_dark.png" alt="AnkiSeal" style="width:20px;height:20px;flex-shrink:0;" />
@@ -1378,6 +1462,11 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
         <div class="akg-sep"></div>
         <button type="button" id="akg-btn-full" title="Toggle Full Page">Full</button>
         <button type="button" id="akg-btn-popout" title="Customize Gallery">Customize</button>
+        <button type="button" id="akg-btn-hide-bar" title="Hide header bar" aria-label="Hide header bar">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.5 10L8 5.5l4.5 4.5"/>
+          </svg>
+        </button>
         <button type="button" id="akg-btn-min" title="Minimize to compact AnkiSeal button">&minus;</button>
       </div>
     </div>

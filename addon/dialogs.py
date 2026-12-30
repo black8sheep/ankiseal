@@ -17,6 +17,7 @@ from aqt.qt import (
     QByteArray,
     QCheckBox,
     QColor,
+    QColorDialog,
     QComboBox,
     QDialog,
     QFileDialog,
@@ -356,23 +357,14 @@ class CreateChallengeDialog(QDialog):
         rev_form.addRow(_field_label("Style", reveal_card), self.reveal_mode)
         reveal_layout.addLayout(rev_form)
 
-        self.kintsugi_check = QCheckBox(
-            "Gold repair lines for missed cards (kintsugi)",
+        counting_note = QLabel(
+            "Only passing reviews (Hard, Good, or Easy) count toward progress — "
+            "rating 'Again' simply doesn't advance the reveal, keeping the artwork clean and crack-free.",
             reveal_card,
         )
-        self.kintsugi_check.setChecked(True)
-        reveal_layout.addWidget(self.kintsugi_check)
-
-        kintsugi_help = QLabel(
-            "Inspired by Japanese pottery repair: whenever your friend rates a card 'Again' "
-            "and later gets it right, a subtle gold seam appears across the artwork — turning "
-            "hard cards into part of the finished piece.",
-            reveal_card,
-        )
-        kintsugi_help.setProperty("class", "ankiseal_helper")
-        kintsugi_help.setWordWrap(True)
-        kintsugi_help.setContentsMargins(22, 0, 0, 0)
-        reveal_layout.addWidget(kintsugi_help)
+        counting_note.setProperty("class", "ankiseal_helper")
+        counting_note.setWordWrap(True)
+        reveal_layout.addWidget(counting_note)
         art_tab_layout.addWidget(reveal_card)
         art_tab_layout.addStretch(1)
         tabs.addTab(art_tab, "Artwork")
@@ -412,8 +404,8 @@ class CreateChallengeDialog(QDialog):
         note_layout.addWidget(_section_title("How It Counts", note_card))
         helper = QLabel(
             "When your friend imports this challenge, they choose which of their decks count toward the goal. "
-            "Progress is read silently from Anki's review log (including synced mobile reviews), "
-            "and rating 'Again' never locks progress.",
+            "Progress is read silently from Anki's review log (including synced mobile reviews). "
+            "Only passing reviews (Hard, Good, Easy) count toward the goal.",
             note_card,
         )
         helper.setProperty("class", "ankiseal_helper")
@@ -566,7 +558,7 @@ class CreateChallengeDialog(QDialog):
                 goal_target=int(self.goal_target.value()),
                 deck_filter="",
                 reveal_mode=self.reveal_mode.currentData(),
-                kintsugi=self.kintsugi_check.isChecked(),
+                kintsugi=False,
             )
         except Exception as exc:
             showWarning(f"Could not seal image: {exc}")
@@ -712,7 +704,7 @@ class SettingsDialog(QDialog):
         self.setObjectName("ankiseal_dialog")
         self.setWindowTitle("Settings — AnkiSeal")
         _set_addon_window_icon(self)
-        self.resize(560, 470)
+        self.resize(560, 560)
         self.setMinimumWidth(500)
         self.setStyleSheet(build_dialog_qss(get_tokens(parent or mw)))
 
@@ -773,7 +765,11 @@ class SettingsDialog(QDialog):
         self.show_gallery.setChecked(cfg["show_gallery_on_deck_browser"])
         disp_layout.addWidget(self.show_gallery)
 
-        self.show_stats = QCheckBox("Show accuracy & gold-repaired count on cards", disp_card)
+        self.hide_header_check = QCheckBox("Hide Gallery header bar on home page", disp_card)
+        self.hide_header_check.setChecked(bool(prefs.get("home_header_hidden", False)))
+        disp_layout.addWidget(self.hide_header_check)
+
+        self.show_stats = QCheckBox("Show accuracy on cards", disp_card)
         self.show_stats.setChecked(cfg["show_stats_tooltip"])
         disp_layout.addWidget(self.show_stats)
 
@@ -814,6 +810,41 @@ class SettingsDialog(QDialog):
         toggles_row.addWidget(self.snap_check)
         toggles_row.addStretch(1)
         wall_layout.addLayout(toggles_row)
+
+        text_form = QFormLayout()
+        text_form.setSpacing(8)
+        self.text_font_select = QComboBox(wall_card)
+        for label, key in (
+            ("Sans (System)", "sans"),
+            ("Rounded", "rounded"),
+            ("Serif (Georgia)", "serif"),
+            ("Editorial (Baskerville)", "editorial"),
+            ("Mono (Typewriter)", "mono"),
+            ("Display (Impact)", "display"),
+            ("Marker (Handwritten)", "marker"),
+        ):
+            self.text_font_select.addItem(label, key)
+        fidx = self.text_font_select.findData(prefs.get("text_font", "sans"))
+        if fidx >= 0:
+            self.text_font_select.setCurrentIndex(fidx)
+        text_form.addRow(_field_label("Caption font", wall_card), self.text_font_select)
+
+        self._text_color = str(prefs.get("text_color") or "").strip().lower()
+        color_row = QHBoxLayout()
+        color_row.setSpacing(8)
+        self.text_color_btn = QPushButton(wall_card)
+        self.text_color_btn.setCursor(_HAND_CURSOR)
+        qconnect(self.text_color_btn.clicked, self._pick_text_color)
+        reset_color_btn = QPushButton("Auto", wall_card)
+        reset_color_btn.setCursor(_HAND_CURSOR)
+        reset_color_btn.setToolTip("Match text color automatically to the wall background")
+        qconnect(reset_color_btn.clicked, self._reset_text_color)
+        color_row.addWidget(self.text_color_btn, 1)
+        color_row.addWidget(reset_color_btn)
+        text_form.addRow(_field_label("Caption color", wall_card), color_row)
+        wall_layout.addLayout(text_form)
+        self._sync_text_color_btn()
+
         lay_disp.addWidget(wall_card)
         lay_disp.addStretch(1)
         tabs.addTab(tab_disp, "Display")
@@ -959,6 +990,30 @@ class SettingsDialog(QDialog):
             if idx >= 0:
                 self.wall_select.setCurrentIndex(idx)
 
+    def _sync_text_color_btn(self) -> None:
+        if self._text_color:
+            qc = QColor(self._text_color)
+            lum = (0.299 * qc.red() + 0.587 * qc.green() + 0.114 * qc.blue()) / 255.0
+            fg = "#0f172a" if lum >= 0.55 else "#f8fafc"
+            self.text_color_btn.setText(self._text_color.upper())
+            self.text_color_btn.setStyleSheet(
+                f"background: {self._text_color}; color: {fg}; border: 1px solid rgba(148,163,184,0.45);"
+            )
+        else:
+            self.text_color_btn.setText("Auto (match wall)")
+            self.text_color_btn.setStyleSheet("")
+
+    def _pick_text_color(self) -> None:
+        initial = QColor(self._text_color) if self._text_color else QColor("#f8fafc")
+        chosen = QColorDialog.getColor(initial, self, "Choose Gallery Plaque Text Color")
+        if chosen.isValid():
+            self._text_color = chosen.name().lower()
+            self._sync_text_color_btn()
+
+    def _reset_text_color(self) -> None:
+        self._text_color = ""
+        self._sync_text_color_btn()
+
     def _save(self) -> None:
         cfg = {
             "default_deck_filter": self.default_deck.text().strip(),
@@ -978,6 +1033,9 @@ class SettingsDialog(QDialog):
                 "wall": self.wall_select.currentData(),
                 "spotlight": self.spotlight_check.isChecked(),
                 "snap": self.snap_check.isChecked(),
+                "home_header_hidden": self.hide_header_check.isChecked(),
+                "text_font": self.text_font_select.currentData(),
+                "text_color": self._text_color,
             }
         )
         _refresh_deck_browser()

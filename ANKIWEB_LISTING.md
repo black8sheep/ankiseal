@@ -13,7 +13,7 @@
 - **Mystery Art Reveals** — images stay scrambled and hidden until you complete your card goal.
 - **Create a Seal Studio** — draw right inside Anki with pens, markers, shapes, text, photo tracing & drafts.
 - **One-Click Link Sharing** — send encrypted `.ankiseal` challenges as clean sealed-letter links (zero spoilers).
-- **Quiet Home Gallery** — hang completed pieces on 10 photorealistic seamless walls with 10 frame styles.
+- **Quiet Home Gallery** — hang completed pieces on 10 photorealistic seamless walls with 10 frame styles and custom caption fonts & colors.
 
 *Zero interruptions while reviewing — progress reads silently from Anki's review log (including synced mobile reviews).*
 
@@ -33,7 +33,7 @@ Receivers pick which of their own decks count toward the goal.
 
 ![Step 2: Gradual mosaic-to-edge-first reveals](https://raw.githubusercontent.com/black8sheep/ankiseal/c06e2ea/docs/screenshots/shot_reveal.webp)
 
-Artwork unscrambles gradually as reviews accumulate, with optional **kintsugi gold repair lines** for missed (*Again*) cards you relearn.
+Artwork unscrambles gradually as passing reviews (*Hard* / *Good* / *Easy*) accumulate. Missed (*Again*) cards don't advance the reveal and appear in red on the progress bar.
 
 Unfinished pieces stay off the Gallery wall until they reach `100%`.
 
@@ -43,7 +43,7 @@ Unfinished pieces stay off the Gallery wall until they reach `100%`.
 
 ![Step 3: Hang finished seals on customizable walls](https://raw.githubusercontent.com/black8sheep/ankiseal/c06e2ea/docs/screenshots/shot_gallery.webp)
 
-Only finished pieces hang in the Gallery. Arrange freely, pinch to zoom, lock/unlock dragging on the home screen, or collapse the Gallery into a compact **AnkiSeal** pill anytime.
+Only finished pieces hang in the Gallery. Arrange freely, customize caption fonts & colors, pinch to zoom, hide the header bar, lock/unlock dragging on the home screen, or collapse the Gallery into a compact **AnkiSeal** pill anytime.
 
 ---
 

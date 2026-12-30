@@ -34,9 +34,42 @@
     let items = (data && data.items) || [];
     let customBgUrl = (data && data.customBgUrl) || "";
     let prefs = Object.assign(
-      { wall: "charcoal", spotlight: true, snap: false, home_locked: false },
+      { wall: "charcoal", spotlight: true, snap: false, home_locked: false, text_font: "sans", text_color: "" },
       (data && data.prefs) || {}
     );
+    const TEXT_FONT_STACKS = {
+      sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+      rounded: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sans-serif',
+      serif: 'Georgia, "Times New Roman", serif',
+      editorial: '"Baskerville", "Palatino", serif',
+      mono: '"Courier New", ui-monospace, monospace',
+      display: 'Impact, "Arial Black", sans-serif',
+      marker: '"Marker Felt", "Comic Sans MS", cursive',
+    };
+    function hexToRgb(hex) {
+      if (!/^#[0-9a-fA-F]{6}$/.test(hex || "")) return null;
+      return {
+        r: parseInt(hex.slice(1, 3), 16),
+        g: parseInt(hex.slice(3, 5), 16),
+        b: parseInt(hex.slice(5, 7), 16),
+      };
+    }
+    function applyPlaqueText() {
+      const fontKey = TEXT_FONT_STACKS[prefs.text_font] ? prefs.text_font : "sans";
+      wall.style.setProperty("--akg-plaque-font", TEXT_FONT_STACKS[fontKey]);
+      const hex = (prefs.text_color || "").trim().toLowerCase();
+      const rgb = hexToRgb(hex);
+      if (rgb) {
+        wall.style.setProperty("--akg-plaque-color", hex);
+        wall.style.setProperty("--akg-plaque-muted", "rgba(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ", 0.80)");
+        const lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+        wall.style.setProperty("--akg-plaque-shadow", lum < 0.45 ? "none" : "0 1px 6px rgba(0, 0, 0, 0.52)");
+      } else {
+        wall.style.removeProperty("--akg-plaque-color");
+        wall.style.removeProperty("--akg-plaque-muted");
+        wall.style.removeProperty("--akg-plaque-shadow");
+      }
+    }
     const lockBtn = document.getElementById("akg-btn-lock");
     const ICON_LOCK =
       '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -238,6 +271,7 @@
       wall.dataset.snap = prefs.snap ? "true" : "false";
       if (!editable) {
         root.classList.toggle("akg-minimized", !!prefs.home_minimized);
+        root.classList.toggle("akg-header-hidden", !!prefs.home_header_hidden);
       }
       if (btnSpotlight) btnSpotlight.classList.toggle("akg-active", !!prefs.spotlight);
       if (btnSnap) btnSnap.classList.toggle("akg-active", editable && !!prefs.snap);
@@ -250,6 +284,7 @@
         wall.style.backgroundImage = "";
       }
       surface.style.backgroundImage = "";
+      applyPlaqueText();
       applyLockUI();
       syncBackground();
     }
@@ -810,6 +845,23 @@
 
     const minBtn = document.getElementById("akg-btn-min");
     const miniPill = document.getElementById("akg-mini-pill");
+    const hideBarBtn = document.getElementById("akg-btn-hide-bar");
+    const revealBarBtn = document.getElementById("akg-bar-reveal");
+    if (!editable && hideBarBtn) {
+      hideBarBtn.addEventListener("click", () => {
+        prefs.home_header_hidden = true;
+        root.classList.add("akg-header-hidden");
+        sendCmd("prefs", { home_header_hidden: true });
+      });
+    }
+    if (!editable && revealBarBtn) {
+      revealBarBtn.addEventListener("click", () => {
+        prefs.home_header_hidden = false;
+        root.classList.remove("akg-header-hidden");
+        setTimeout(updateBarLayout, 0);
+        sendCmd("prefs", { home_header_hidden: false });
+      });
+    }
     if (!editable && minBtn) {
       minBtn.addEventListener("click", () => {
         prefs.home_minimized = true;

@@ -513,9 +513,7 @@
       renderQuadtreeMode(ctx, analysis, opts);
     }
 
-    if (opts.kintsugi && opts.relearnedLapses > 0) {
-      drawKintsugi(ctx, analysis.w, analysis.h, opts.seed, opts.relearnedLapses, clamp01(opts.progress));
-    }
+    // Missed ('Again') cards are excluded from progress rather than drawing cracks over artwork.
   }
 
   global.SealedArtEngine = {
