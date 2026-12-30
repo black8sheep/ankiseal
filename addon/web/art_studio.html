@@ -553,6 +553,11 @@
     white-space: pre-wrap;
   }
 
+  @media (max-width: 760px) {
+    .topbar, .canvas-strip, .bottom { justify-content: center; }
+    .group, .prop-group { justify-content: center; }
+    .sep { display: none; }
+  }
   .toast {
     position: fixed;
     bottom: 66px;
@@ -909,6 +914,9 @@
       });
     }
 
+    window.__ankisealSetTheme = function (isDark) {
+      document.body.classList.toggle("light", !isDark);
+    };
     window.__ankisealStudioInit = function (opts) {
       if (!opts) return;
       if (typeof opts.isDark === "boolean") {

@@ -6,12 +6,88 @@
 <title>AnkiSeal Gallery</title>
 <style>
   :root {
-    --bar-bg: rgba(20, 18, 16, 0.86);
-    --bar-border: rgba(255, 255, 255, 0.10);
+    --bar-bg: rgba(20, 18, 16, 0.88);
+    --bar-border: rgba(255, 255, 255, 0.12);
     --text: #f0ebe2;
     --muted: #b0a799;
     --gold: #e4bf6a;
     --danger: #e2786a;
+  }
+  body.light {
+    --bar-bg: rgba(248, 250, 252, 0.94);
+    --bar-border: rgba(15, 23, 42, 0.14);
+  }
+  .logo-dark { display: block; }
+  .logo-light { display: none; }
+  body.light .logo-dark { display: none; }
+  body.light .logo-light { display: block; }
+  body.light .topbar, body.light .dock, body.light .menu-pop {
+    color: #0f172a;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  }
+  body.light .brand { color: #0f172a; }
+  body.light .dock-title { color: #92400e; }
+  body.light .menu-label { color: #64748b; }
+  body.light .menu-divider { background: rgba(15, 23, 42, 0.10); }
+  body.light .sep { background: rgba(15, 23, 42, 0.14); }
+  body.light .topbar button, body.light .topbar select,
+  body.light .dock button, body.light .dock select,
+  body.light .menu-pop button, body.light .menu-pop select {
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.06);
+    border-color: rgba(15, 23, 42, 0.14);
+    color-scheme: light;
+  }
+  body.light .topbar button:hover, body.light .topbar select:hover,
+  body.light .dock button:hover, body.light .dock select:hover,
+  body.light .menu-pop button:hover, body.light .menu-pop select:hover {
+    background: rgba(15, 23, 42, 0.12);
+    border-color: rgba(15, 23, 42, 0.25);
+  }
+  body.light .zoom-pill {
+    background: rgba(15, 23, 42, 0.04);
+    border-color: rgba(15, 23, 42, 0.15);
+  }
+  body.light .zoom-pill button { background: transparent; border: none; }
+  body.light #btnZoomReset {
+    border-left: 1px solid rgba(15, 23, 42, 0.10);
+    border-right: 1px solid rgba(15, 23, 42, 0.10);
+  }
+  body.light select option, body.light select optgroup {
+    background: #ffffff;
+    color: #0f172a;
+  }
+  body.light button.active {
+    background: rgba(217, 119, 6, 0.16);
+    border-color: rgba(217, 119, 6, 0.55);
+    color: #92400e;
+  }
+  body.light .menu-pop {
+    background: rgba(255, 255, 255, 0.97);
+    border-color: rgba(15, 23, 42, 0.14);
+  }
+  body.light button.danger:hover {
+    background: rgba(220, 38, 38, 0.12);
+    border-color: rgba(220, 38, 38, 0.45);
+    color: #991b1b;
+  }
+  body.light .menu-item {
+    background: rgba(15, 23, 42, 0.03);
+    border-color: transparent;
+  }
+  body.light .menu-item:hover {
+    background: rgba(15, 23, 42, 0.09);
+    border-color: rgba(15, 23, 42, 0.18);
+  }
+  body.light .empty .actions button {
+    background: rgba(255, 255, 255, 0.92);
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+  body.light .empty .actions button:hover {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.34);
   }
 
   * { box-sizing: border-box; user-select: none; }
@@ -640,7 +716,8 @@
   }
   @media (max-width: 720px) {
     .sep { display: none; }
-    .topbar { left: 10px; right: 10px; padding: 6px 9px; gap: 6px 8px; }
+    .topbar { left: 10px; right: 10px; padding: 6px 9px; gap: 6px 8px; justify-content: center; }
+    .bar-group { justify-content: center; }
   }
   .dock.hidden {
     opacity: 0;
@@ -670,12 +747,32 @@
     text-align: center;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     color: var(--text);
-    opacity: 0.85;
     gap: 10px;
     pointer-events: none;
   }
-  .empty p { margin: 0; }
-  .empty .actions { pointer-events: auto; display: flex; gap: 8px; margin-top: 8px; }
+  .empty p { margin: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
+  .empty .actions { pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+  .empty .actions button {
+    background: rgba(20, 24, 32, 0.86);
+    color: #f1f5f9;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+    padding: 7px 14px;
+    font-weight: 600;
+  }
+  .empty .actions button:hover {
+    background: rgba(30, 36, 48, 0.96);
+    border-color: rgba(255, 255, 255, 0.40);
+  }
+  .empty .actions button.btn-accent {
+    background: #f59e0b !important;
+    border-color: #fbbf24 !important;
+    color: #1c1917 !important;
+  }
+  .empty .actions button.btn-accent:hover {
+    background: #fbbf24 !important;
+    border-color: #fde68a !important;
+  }
 </style>
 </head>
 <body>
@@ -689,7 +786,8 @@
 
   <div class="topbar">
     <div class="bar-group">
-      <img src="__TEX_BASE__/../assets/ankiseal_logo_dark.png" alt="AnkiSeal" style="width:22px;height:22px;display:block;flex-shrink:0;" />
+      <img class="logo-dark" src="__TEX_BASE__/../assets/ankiseal_logo_dark.png" alt="AnkiSeal" style="width:22px;height:22px;flex-shrink:0;" />
+      <img class="logo-light" src="__TEX_BASE__/../assets/ankiseal_logo_light.png" alt="AnkiSeal" style="width:22px;height:22px;flex-shrink:0;" />
       <span class="brand">AnkiSeal Gallery</span>
       <button type="button" id="btnCreate" class="btn-accent">+ Create</button>
       <div class="menu-wrap">
@@ -817,7 +915,7 @@
     <div class="actions">
       <button type="button" onclick="sendCmd('import')">Import File&hellip;</button>
       <button type="button" onclick="sendCmd('import_link')">Import Link&hellip;</button>
-      <button type="button" onclick="sendCmd('create')">+ Create</button>
+      <button type="button" class="btn-accent" onclick="sendCmd('create')">+ Create</button>
     </div>
   </div>
 
@@ -1154,8 +1252,14 @@
       syncBackground();
     }
 
+    window.__ankisealSetTheme = function (isDark) {
+      document.body.classList.toggle("light", !isDark);
+    };
     window.__ankisealLoad = function (data) {
       try {
+        if (data && typeof data.isDark === "boolean") {
+          window.__ankisealSetTheme(data.isDark);
+        }
         items = (data && data.items) || [];
         customBgUrl = (data && data.customBgUrl) || "";
         prefs = Object.assign({ wall: "charcoal", spotlight: true, snap: false }, (data && data.prefs) || {});

@@ -150,6 +150,9 @@
     font-size: 11px;
   }
 
+  @media (max-width: 560px) {
+    .header { justify-content: center; text-align: center; }
+  }
   .empty {
     grid-column: 1 / -1;
     text-align: center;
@@ -186,6 +189,9 @@
         " · " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     }
 
+    window.__ankisealSetTheme = function (isDark) {
+      document.body.classList.toggle("light", !isDark);
+    };
     window.__ankisealDraftsLoad = function (data) {
       if (data && typeof data.isDark === "boolean") {
         document.body.classList.toggle("light", !data.isDark);

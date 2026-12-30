@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import queue
 import tempfile
 import threading
 from pathlib import Path
@@ -1506,6 +1507,7 @@ class GalleryDialog(QDialog):
             return
         try:
             payload = build_gallery_payload()
+            payload["isDark"] = is_dark_mode(self)
             # Gallery strictly displays completed artworks only!
             payload["items"] = payload.get("galleryItems") or [
                 it for it in (payload.get("items") or []) if it.get("isComplete")
@@ -1693,6 +1695,7 @@ class PhoneDrawDialog(QDialog):
         self.resize(440, 520)
 
         t = get_tokens(self)
+        self.setObjectName("ankiseal_dialog")
         self.setStyleSheet(build_dialog_qss(t))
 
         outer = QVBoxLayout(self)
@@ -1700,14 +1703,14 @@ class PhoneDrawDialog(QDialog):
         outer.setSpacing(12)
 
         hdr = QLabel("Draw on Your Phone")
-        hdr.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {t['text']};")
+        hdr.setStyleSheet(f"font-size: 16px; font-weight: 700; color: {t.text};")
         hdr.setAlignment(_ALIGN_CENTER)
         outer.addWidget(hdr)
 
         sub = QLabel("Scan this QR code with your phone camera to sketch with touch or stylus, then tap <b>Send to Anki</b>.")
         sub.setWordWrap(True)
         sub.setAlignment(_ALIGN_CENTER)
-        sub.setStyleSheet(f"font-size: 12px; color: {t['muted']};")
+        sub.setStyleSheet(f"font-size: 12px; color: {t.text_muted};")
         outer.addWidget(sub)
 
         qr_card = QFrame()
@@ -1729,7 +1732,7 @@ class PhoneDrawDialog(QDialog):
         self.status_lbl.setWordWrap(True)
         self.status_lbl.setAlignment(_ALIGN_CENTER)
         self.status_lbl.setStyleSheet(
-            f"font-size: 12px; font-weight: 600; color: {t['accent']}; padding: 4px 10px;"
+            f"font-size: 12px; font-weight: 600; color: {t.accent}; padding: 4px 10px;"
         )
         outer.addWidget(self.status_lbl)
 
@@ -1749,18 +1752,25 @@ class PhoneDrawDialog(QDialog):
         note = QLabel("Works over Wi-Fi or cellular · Session expires in 15 min & deletes on close.")
         note.setWordWrap(True)
         note.setAlignment(_ALIGN_CENTER)
-        note.setStyleSheet(f"font-size: 10.5px; color: {t['muted']};")
+        note.setStyleSheet(f"font-size: 10.5px; color: {t.text_muted};")
         outer.addWidget(note)
 
         btn_row = QHBoxLayout()
         btn_row.addStretch(1)
         done_btn = QPushButton("Done")
-        done_btn.setObjectName("primary")
+        done_btn.setObjectName("ankiseal_primary_btn")
         done_btn.setMinimumWidth(110)
         qconnect(done_btn.clicked, self.accept)
         btn_row.addWidget(done_btn)
         btn_row.addStretch(1)
         outer.addLayout(btn_row)
+
+        self._inbox: "queue.Queue[tuple]" = queue.Queue()
+
+        self._drain_timer = QTimer(self)
+        self._drain_timer.setInterval(120)
+        self._drain_timer.timeout.connect(self._drain_inbox)
+        self._drain_timer.start()
 
         self._poll_timer = QTimer(self)
         self._poll_timer.setInterval(2000)
@@ -1768,8 +1778,21 @@ class PhoneDrawDialog(QDialog):
 
         threading.Thread(target=self._start_session_bg, daemon=True).start()
 
-    def _safe_ui(self, fn) -> None:
-        QTimer.singleShot(0, lambda: (None if self._closed else fn()))
+    def _drain_inbox(self) -> None:
+        if self._closed:
+            return
+        while True:
+            try:
+                event = self._inbox.get_nowait()
+            except queue.Empty:
+                break
+            kind = event[0]
+            if kind == "ready":
+                self._on_session_ready(event[1], event[2])
+            elif kind == "error":
+                self._show_error(event[1])
+            elif kind == "image":
+                self._deliver_drawing(event[1], event[2])
 
     def _start_session_bg(self) -> None:
         try:
@@ -1780,13 +1803,12 @@ class PhoneDrawDialog(QDialog):
                 height=self._canvas_h,
             )
         except Exception as exc:
-            msg = str(exc)
-            self._safe_ui(lambda: self._show_error(msg))
+            self._inbox.put(("error", str(exc)))
             return
 
         code = str(data.get("code", "")).strip()
         url = str(data.get("url", "")).strip()
-        self._safe_ui(lambda: self._on_session_ready(code, url))
+        self._inbox.put(("ready", code, url))
 
     def _show_error(self, msg: str) -> None:
         self.qr_lbl.setText("Unavailable")
@@ -1824,7 +1846,7 @@ class PhoneDrawDialog(QDialog):
                 seq = int(res.get("seq") or 0)
                 if res.get("ready") and seq > last_seq:
                     png_bytes = download_draw_image(self._worker_url, code)
-                    self._safe_ui(lambda: self._deliver_drawing(seq, png_bytes))
+                    self._inbox.put(("image", seq, png_bytes))
             except Exception:
                 pass
             finally:
@@ -1847,6 +1869,10 @@ class PhoneDrawDialog(QDialog):
         if self._closed:
             return
         self._closed = True
+        try:
+            self._drain_timer.stop()
+        except Exception:
+            pass
         try:
             self._poll_timer.stop()
         except Exception:

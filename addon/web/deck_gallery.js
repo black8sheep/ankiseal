@@ -54,12 +54,29 @@
       wall.style.overflow = locked ? "hidden" : "auto";
       if (lockBtn) {
         lockBtn.classList.toggle("akg-active", locked);
-        lockBtn.innerHTML = locked ? ICON_LOCK + " Locked" : ICON_UNLOCK + " Unlocked";
+        lockBtn.innerHTML = locked ? ICON_LOCK : ICON_UNLOCK;
         lockBtn.title = locked
-          ? "Click to unlock dragging inside the gallery and moving/resizing the window"
-          : "Click to lock the gallery window and inner view in place";
+          ? "Locked — click to unlock dragging and resizing"
+          : "Unlocked — click to lock the gallery in place";
       }
     }
+    const barEl = document.getElementById("akg-bar");
+    function updateBarLayout() {
+      if (!barEl) return;
+      const w = barEl.clientWidth || 0;
+      barEl.classList.toggle("akg-xs", w > 0 && w < 440);
+      barEl.classList.toggle("akg-xxs", w > 0 && w < 350);
+      const groups = barEl.querySelectorAll(":scope > .akg-group");
+      if (groups.length >= 2) {
+        barEl.classList.remove("akg-wrapped");
+        const wrapped = Math.abs(groups[0].offsetTop - groups[1].offsetTop) > 6;
+        barEl.classList.toggle("akg-wrapped", wrapped);
+      }
+    }
+    if (barEl && typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(updateBarLayout).observe(barEl);
+    }
+    setTimeout(updateBarLayout, 0);
     let activeId = (data && data.activeId) || null;
     let selectedId = editable ? activeId || (items[0] ? items[0].id : null) : null;
     let maxZ = items.reduce((m, it) => Math.max(m, it.zIndex || 0), 1);

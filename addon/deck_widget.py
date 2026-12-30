@@ -597,7 +597,8 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
         f'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         f'<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8Z"/>'
         f'<circle cx="8" cy="8" r="2"/></svg>'
-        f'Show Progress ({hidden_wip_count})</button>'
+        f'<span class="akg-progress-lbl">Progress</span>'
+        f'<span>({hidden_wip_count})</span></button>'
         if hidden_wip_count > 0
         else ""
     )
@@ -616,20 +617,20 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     lock_cls = ' class="akg-active"' if is_locked else ""
     if is_locked:
         lock_inner = (
-            '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
+            '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
             'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
             '<rect x="3" y="7" width="10" height="7" rx="1.5"/>'
-            '<path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Locked'
+            '<path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>'
         )
-        lock_title = "Click to unlock dragging inside the gallery and moving/resizing the window"
+        lock_title = "Locked — click to unlock dragging and resizing"
     else:
         lock_inner = (
-            '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
+            '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
             'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
             '<rect x="3" y="7" width="10" height="7" rx="1.5"/>'
-            '<path d="M5 7V5a3 3 0 0 1 5.6-1.5"/></svg> Unlocked'
+            '<path d="M5 7V5a3 3 0 0 1 5.6-1.5"/></svg>'
         )
-        lock_title = "Click to lock the gallery window and inner view in place"
+        lock_title = "Unlocked — click to lock the gallery in place"
     return f"""
 <style>
   #akg-root {{
@@ -709,6 +710,11 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
   .akg-shell {{
     border-radius: 14px;
     overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.11);
+    background: #ffffff;
+  }}
+  .nightMode .akg-shell, .night_mode .akg-shell {{
     border: 1px solid rgba(255, 255, 255, 0.11);
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.30);
     background: #1a1815;
@@ -718,36 +724,60 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px 10px;
-    padding: 7px 11px;
+    gap: 5px 8px;
+    padding: 6px 9px;
+    background: #f8fafc;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+    color: #0f172a;
+  }}
+  .nightMode .akg-bar, .night_mode .akg-bar {{
     background: rgba(20, 18, 16, 0.96);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     color: #f0ebe2;
+  }}
+  .akg-bar.akg-wrapped {{
+    justify-content: center;
+  }}
+  .akg-bar.akg-wrapped .akg-group {{
+    justify-content: center;
+  }}
+  .akg-bar.akg-xs .akg-progress-lbl {{
+    display: none;
+  }}
+  .akg-bar.akg-xxs .akg-brand {{
+    display: none;
   }}
   .akg-group {{
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
     max-width: 100%;
   }}
   .akg-brand {{
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    margin-right: 4px;
-    color: #f5ecdc;
+    letter-spacing: 0.01em;
+    margin-right: 2px;
+    color: #0f172a;
     white-space: nowrap;
     flex-shrink: 0;
+  }}
+  .nightMode .akg-brand, .night_mode .akg-brand {{
+    color: #f5ecdc;
   }}
   .akg-zoom-pill {{
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    border-radius: 7px;
+    border-radius: 6px;
     overflow: hidden;
+    border: 1px solid rgba(15, 23, 42, 0.15);
+    background: rgba(15, 23, 42, 0.04);
+  }}
+  .nightMode .akg-zoom-pill, .night_mode .akg-zoom-pill {{
     border: 1px solid rgba(255, 255, 255, 0.13);
     background: rgba(255, 255, 255, 0.06);
   }}
@@ -755,51 +785,74 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     border: none !important;
     border-radius: 0 !important;
     background: transparent !important;
-    padding: 4px 8px !important;
-    min-height: 26px !important;
+    padding: 3px 6px !important;
+    min-height: 25px !important;
   }}
   .akg-zoom-pill button:hover {{
+    background: rgba(15, 23, 42, 0.10) !important;
+  }}
+  .nightMode .akg-zoom-pill button:hover, .night_mode .akg-zoom-pill button:hover {{
     background: rgba(255, 255, 255, 0.14) !important;
   }}
   #akg-btn-zoom-reset {{
-    min-width: 44px;
+    min-width: 39px;
     text-align: center;
     font-variant-numeric: tabular-nums;
+    border-left: 1px solid rgba(15, 23, 42, 0.10) !important;
+    border-right: 1px solid rgba(15, 23, 42, 0.10) !important;
+  }}
+  .nightMode #akg-btn-zoom-reset, .night_mode #akg-btn-zoom-reset {{
     border-left: 1px solid rgba(255, 255, 255, 0.10) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
   }}
-  #akg-btn-center {{
+  #akg-btn-center, #akg-btn-lock {{
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    justify-content: center;
+    padding: 4px 6px !important;
+    min-width: 26px;
     white-space: nowrap;
+  }}
+  #akg-btn-min {{
+    padding: 4px 7px !important;
+    min-width: 24px;
   }}
   .akg-sep {{
     width: 1px;
-    height: 16px;
-    background: rgba(255, 255, 255, 0.14);
-    margin: 0 2px;
+    height: 15px;
+    background: rgba(15, 23, 42, 0.14);
+    margin: 0 1px;
     flex-shrink: 0;
+  }}
+  .nightMode .akg-sep, .night_mode .akg-sep {{
+    background: rgba(255, 255, 255, 0.14);
   }}
   @media (max-width: 720px) {{
     .akg-sep {{ display: none; }}
-    .akg-bar {{ padding: 6px 9px; gap: 6px 8px; }}
+    .akg-bar {{ padding: 6px 8px; gap: 5px 6px; }}
   }}
   #akg-root button, #akg-root select {{
     font: inherit;
     font-size: 11px;
-    line-height: 1.25;
-    color: #f0ebe2;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.13);
+    line-height: 1.2;
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.05);
+    border: 1px solid rgba(15, 23, 42, 0.14);
     border-radius: 6px;
-    padding: 5px 9px;
-    min-height: 28px;
+    padding: 4px 7px;
+    min-height: 26px;
     white-space: nowrap;
     flex-shrink: 0;
     cursor: pointer;
-    color-scheme: dark;
+    color-scheme: light;
     transition: background 0.15s, border-color 0.15s;
+  }}
+  .nightMode #akg-root button, .night_mode #akg-root button,
+  .nightMode #akg-root select, .night_mode #akg-root select {{
+    color: #f0ebe2;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    color-scheme: dark;
   }}
   #akg-root select {{
     padding-right: 22px;
@@ -810,10 +863,20 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
     padding: 4px 10px;
   }}
   #akg-root button:hover, #akg-root select:hover {{
+    background: rgba(15, 23, 42, 0.11);
+    border-color: rgba(15, 23, 42, 0.25);
+  }}
+  .nightMode #akg-root button:hover, .night_mode #akg-root button:hover,
+  .nightMode #akg-root select:hover, .night_mode #akg-root select:hover {{
     background: rgba(255, 255, 255, 0.16);
     border-color: rgba(255, 255, 255, 0.28);
   }}
   #akg-root button.akg-active {{
+    background: rgba(217, 119, 6, 0.16);
+    border-color: rgba(217, 119, 6, 0.55);
+    color: #92400e;
+  }}
+  .nightMode #akg-root button.akg-active, .night_mode #akg-root button.akg-active {{
     background: rgba(228, 191, 106, 0.24);
     border-color: rgba(228, 191, 106, 0.65);
     color: #fae3a8;
@@ -1302,11 +1365,10 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
         <button type="button" id="akg-btn-dock" title="Snap gallery back below Works in Progress" style="display:none;">Dock</button>
       </div>
       <div class="akg-group">
-        <button type="button" id="akg-btn-center" title="Center view on artworks">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <button type="button" id="akg-btn-center" title="Center view on artworks" aria-label="Center view on artworks">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
             <circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2"/>
           </svg>
-          Center
         </button>
         <div class="akg-zoom-pill">
           <button type="button" id="akg-btn-zoom-out" title="Zoom Out">&minus;</button>
@@ -1315,7 +1377,7 @@ def _build_embedded_gallery_html(gallery_data: Dict[str, Any]) -> str:
         </div>
         <div class="akg-sep"></div>
         <button type="button" id="akg-btn-full" title="Toggle Full Page">Full</button>
-        <button type="button" id="akg-btn-popout">Customize Gallery</button>
+        <button type="button" id="akg-btn-popout" title="Customize Gallery">Customize</button>
         <button type="button" id="akg-btn-min" title="Minimize to compact AnkiSeal button">&minus;</button>
       </div>
     </div>
@@ -1576,8 +1638,34 @@ def on_webview_did_receive_js_message(handled: Tuple[bool, Any], message: str, c
     return handled
 
 
+def _on_theme_did_change() -> None:
+    """Refresh Deck Browser and push live Light/Dark theme to open AnkiSeal windows."""
+    try:
+        if mw.state == "deckBrowser":
+            mw.deckBrowser.refresh()
+    except Exception:
+        pass
+    try:
+        from .theme import is_dark_mode
+
+        dark = is_dark_mode(mw)
+        flag = "true" if dark else "false"
+        for attr in ("_ankiseal_gallery", "_ankiseal_studio", "_ankiseal_drafts"):
+            dlg = getattr(mw, attr, None)
+            if dlg is not None and not getattr(dlg, "_cleaned", True):
+                try:
+                    if hasattr(dlg, "web"):
+                        dlg.web.eval(f"if (window.__ankisealSetTheme) window.__ankisealSetTheme({flag});")
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+
 def register_hooks() -> None:
     gui_hooks.webview_will_set_content.append(on_webview_will_set_content)
     gui_hooks.deck_browser_will_render_content.append(on_deck_browser_will_render_content)
     gui_hooks.reviewer_will_end.append(on_reviewer_will_end)
     gui_hooks.webview_did_receive_js_message.append(on_webview_did_receive_js_message)
+    if hasattr(gui_hooks, "theme_did_change"):
+        gui_hooks.theme_did_change.append(_on_theme_did_change)
